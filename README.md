@@ -101,5 +101,4 @@ Last checked on 22 December 2026: the cross-build finished on a Mac. The result 
 
 ## Licence
 
-No licence has been chosen yet, so there is no licence file here. What comes from outside this project
-is listed in `ASSETS.md`.
+MIT licence: see the LICENSE file. What comes from outside this project is listed in `ASSETS.md`.
