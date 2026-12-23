@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tweakaroo for Windows. Builds on Windows (BUILD.bat) or cross-builds from a Mac (build-from-mac.sh). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Plain net9.0-windows: the camera uses Media Foundation directly, so the 25 MB Windows Runtime
+         projection isn't needed. -->
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Tweakaroo</RootNamespace>
+    <AssemblyName>Tweakaroo</AssemblyName>
+    <ApplicationIcon>Tweakaroo.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>2.0.0</Version>
+    <Product>Tweakaroo</Product>
+    <Description>Tweakaroo: makes Windows look the way you want</Description>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <!-- Size: only English framework resources (the 13 other languages are 18 MB). -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Idle memory: no background garbage-collector thread; Tweakaroo's heaps are small. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Startup: Tweakaroo's own code is precompiled, so the panel opens without JIT pauses. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <NoWarn>CA1416;CS8632;WFAC010;WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Microsoft's own embedded browser control (uses the browser runtime built into Windows 10/11). -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Tweakaroo.ico" />
+  </ItemGroup>
+  <!-- Size: Tweakaroo ships no debug symbols, so the symbol reader and the browser control's WinForms
+       wrapper (Tweakaroo uses the WPF one) are left out of the exe. -->
+  <Target Name="DropUnusedFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'Microsoft.DiaSymReader.Native.amd64' Or '%(Filename)' == 'Microsoft.Web.WebView2.WinForms' Or '%(Extension)' == '.xml'" />
+    </ItemGroup>
+  </Target>
+</Project>

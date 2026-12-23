@@ -1,0 +1,6 @@
+tools/
+publish/
+src/bin/
+src/obj/
+kristal-tests/bin/
+kristal-tests/obj/
