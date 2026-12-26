@@ -418,7 +418,7 @@ enum KAsk {
 
     static func metric(_ w: String?, _ unit: String?) -> String {
         if let w = w?.trimmingCharacters(in: .whitespaces) {
-            if w.hasPrefix("engagement") || w == "er" || w.hasPrefix("interaction") { return "engagement" }
+            if w.hasPrefix("engag") || w == "er" || w.hasPrefix("interaction") { return "engagement" }
             if w.contains("per hour") || w == "velocity" { return "velocity" }
             if w.hasPrefix("view") || w.hasPrefix("play") { return "views" }
             if w.hasPrefix("like") { return "likes" }
