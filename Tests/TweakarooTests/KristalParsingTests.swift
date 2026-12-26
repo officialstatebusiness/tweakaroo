@@ -28,6 +28,16 @@ final class KristalParsingTests: XCTestCase {
         XCTAssertNil(KTabular.date("  "))
     }
 
+    /// Regression: the calendar rolled impossible dates over into real ones, so an import silently
+    /// filed a post under the wrong day. They are now rejected and that row is skipped.
+    func testImpossibleDatesAreRejected() {
+        XCTAssertNil(KTabular.date("25/12/2026"))
+        XCTAssertNil(KTabular.date("2/30/2026"))
+        XCTAssertNil(KTabular.date("1/2/2026 25:00"))
+        XCTAssertNil(KTabular.date("1/2/2026 10:61"))
+        XCTAssertEqual(KTabular.date("2/29/2028"), "2028-02-29T00:00:00.000Z")
+    }
+
     func testHumanCounts() {
         XCTAssertEqual(KTabular.count("1.2K"), 1200)
         XCTAssertEqual(KTabular.count("3,400"), 3400)

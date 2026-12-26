@@ -43,8 +43,10 @@ final class ColourMathTests: XCTestCase {
     func testHexFormatting() {
         XCTAssertEqual(PaletteW.hex(.black), "#000000")
         XCTAssertEqual(PaletteW.hex(.white), "#FFFFFF")
-        // Channels are truncated, not rounded: 0.5 * 255 = 127.5.
-        XCTAssertEqual(PaletteW.hex(RGB(1, 0.5, 0)), "#FF7F00")
+        // Rounded, not truncated (0.5 * 255 = 127.5 -> 0x80), and out-of-range channels are clamped.
+        // Regression: truncation wrote #FF7F00 here, and could turn a parsed k/255 into k - 1.
+        XCTAssertEqual(PaletteW.hex(RGB(1, 0.5, 0)), "#FF8000")
+        XCTAssertEqual(PaletteW.hex(RGB(1.4, -0.2, 0.5)), "#FF0080")
     }
 
     @MainActor

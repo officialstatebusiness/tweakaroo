@@ -91,8 +91,8 @@ final class FileSafetyTests: XCTestCase {
         let second = try KImport.commit(store, csv, accountId: account.id)
         XCTAssertEqual(second.status, "duplicate")
         XCTAssertEqual(second.applied, 0)
-        // Importing only reads the file.
-        XCTAssertTrue(fm.fileExists(atPath: csv.path))
+        // Importing only reads the file: it is still there, byte for byte.
+        XCTAssertEqual(read(csv), "Video link,Post time,Video views,Likes\nhttps://example.test/video/111,2026-11-01 10:00,12.5K,900\nhttps://example.test/video/222,2026-11-05 18:30,3400,210\n")
     }
 
     func testImportRefusesAnUnknownAccount() throws {

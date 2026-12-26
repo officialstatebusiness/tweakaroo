@@ -941,7 +941,11 @@ struct PaletteW: View {
             }
         }
     }
-    static func hex(_ c: RGB) -> String { String(format: "#%02X%02X%02X", Int(c.r * 255), Int(c.g * 255), Int(c.b * 255)) }
+    /// "#RRGGBB". Channels are clamped to 0...1 and rounded, so a colour read from hex writes back the same.
+    static func hex(_ c: RGB) -> String {
+        func byte(_ v: Double) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(c.r), byte(c.g), byte(c.b))
+    }
     static func rgb(_ hex: String) -> RGB? {
         let h = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         // Six hex digits exactly: Int(_:radix:) alone would also take a sign, as in "+12345".
