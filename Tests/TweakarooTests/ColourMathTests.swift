@@ -60,6 +60,9 @@ final class ColourMathTests: XCTestCase {
         XCTAssertNil(PaletteW.rgb("#FFF"))
         XCTAssertNil(PaletteW.rgb("#GGGGGG"))
         XCTAssertNil(PaletteW.rgb("#FFFFFFFF"))
+        // Regression: a sign used to pass, because Int(_:radix:) accepts one.
+        XCTAssertNil(PaletteW.rgb("+12345"))
+        XCTAssertNil(PaletteW.rgb("#-00001"))
     }
 
     @MainActor

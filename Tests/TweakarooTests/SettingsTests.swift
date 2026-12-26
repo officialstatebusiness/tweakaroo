@@ -30,6 +30,36 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(fx.edge.mirrorFade, 0.6)
     }
 
+    /// Regression: every section but `edge` used to be all-or-nothing, so one missing field (any
+    /// setting added in a later version) reset the user's whole trail, wallpaper, menu bar and so on.
+    func testEverySectionKeepsItsFieldsWhenOthersAreMissing() throws {
+        let fx = try decode(FX.self, """
+            {"trail":{"style":"Comet"},"click":{"style":"Ripple"},"border":{"on":true},"wall":{"style":"Aurora"},
+             "filter":{"scanlines":true},"menuBar":{"on":true},"dock":{"on":true},"apps":{"switchHUD":true},
+             "shell":{"bar":"Retro PC bar"}}
+            """)
+        XCTAssertEqual(fx.trail.style, .comet)
+        XCTAssertEqual(fx.trail.size, FX.Trail().size)
+        XCTAssertEqual(fx.click.style, .ripple)
+        XCTAssertTrue(fx.border.on)
+        XCTAssertEqual(fx.border.radius, FX.Border().radius)
+        XCTAssertEqual(fx.wall.style, .aurora)
+        XCTAssertTrue(fx.filter.scanlines)
+        XCTAssertTrue(fx.menuBar.on)
+        XCTAssertTrue(fx.dock.on)
+        XCTAssertTrue(fx.apps.switchHUD)
+        XCTAssertTrue(fx.apps.bootSplash, "missing field keeps its default")
+        XCTAssertEqual(fx.shell.bar, .retro)
+        XCTAssertEqual(fx.shell.boot, FX.Shell().boot)
+    }
+
+    func testAnUnreadableFieldOnlyLosesThatField() throws {
+        let fx = try decode(FX.self, #"{"trail":{"style":"A style from a newer version","size":2.5,"life":"long"}}"#)
+        XCTAssertEqual(fx.trail.style, .off)
+        XCTAssertEqual(fx.trail.size, 2.5)
+        XCTAssertEqual(fx.trail.life, FX.Trail().life)
+    }
+
     func testNonObjectSettingsAreRejected() {
         XCTAssertThrowsError(try decode(FX.self, "[1,2,3]"))
         XCTAssertThrowsError(try decode(FX.self, "not json"))
@@ -77,6 +107,21 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(w.x, 100)
         XCTAssertEqual(w.list, [])
         XCTAssertEqual(w.text, "milk")
+    }
+
+    /// Regression: one widget of an unknown kind used to fail the whole saved list, which emptied the
+    /// desktop and let the next save overwrite the user's layout.
+    func testAnUnknownWidgetIsSkippedNotTheWholeLayout() throws {
+        let data = Data(#"[{"kind":"notes","text":"keep me"},{"kind":"a kind from a newer version"},{"kind":"todo"}]"#.utf8)
+        let items = try XCTUnwrap(WidgetItem.decodeList(data))
+        XCTAssertEqual(items.map(\.kind), [.notes, .todo])
+        XCTAssertEqual(items.first?.text, "keep me")
+    }
+
+    func testAWidgetListThatIsNotAListGivesNothing() {
+        XCTAssertNil(WidgetItem.decodeList(Data("{}".utf8)))
+        XCTAssertNil(WidgetItem.decodeList(Data("not json".utf8)))
+        XCTAssertEqual(WidgetItem.decodeList(Data("[]".utf8))?.count, 0)
     }
 
     func testWidgetNeedsAKnownKind() {

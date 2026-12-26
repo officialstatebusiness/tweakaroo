@@ -159,6 +159,19 @@ struct WidgetItem: Codable, Identifiable, Equatable {
     }
 }
 
+extension WidgetItem {
+    /// Reads a saved widget list one widget at a time. A widget this version can't read (say, a kind
+    /// added by a newer version) is skipped, instead of failing the whole list: that used to leave the
+    /// desktop empty, and the next save then overwrote the user's layout. Nil only when `data` isn't a list.
+    static func decodeList(_ data: Data) -> [WidgetItem]? {
+        struct Slot: Decodable {
+            let item: WidgetItem?
+            init(from decoder: Decoder) throws { item = try? WidgetItem(from: decoder) }
+        }
+        return (try? JSONDecoder().decode([Slot].self, from: data))?.compactMap(\.item)
+    }
+}
+
 // MARK: - Shared live data (one timer for every widget)
 
 final class WidgetData: ObservableObject {
@@ -276,7 +289,7 @@ final class WidgetStore: ObservableObject {
 
     private init() {
         if !AppState.ephemeral, let data = UserDefaults.standard.data(forKey: WidgetStore.key),
-           let saved = try? JSONDecoder().decode([WidgetItem].self, from: data) {
+           let saved = WidgetItem.decodeList(data) {
             items = saved
         }
         floating = UserDefaults.standard.bool(forKey: "widgets.floating")
