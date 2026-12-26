@@ -138,6 +138,92 @@ extension FX {
     }
 }
 
+// MARK: - Reading each settings section field by field
+
+// A section saved by another version can lack a field (added later) or hold a value this version can't
+// read (written by a newer one). Each field then keeps its default; the rest of the section survives.
+// Without these, one such field would silently reset the whole section.
+
+extension KeyedDecodingContainer {
+    /// The saved value for `key`, or `fallback` when it is missing or unreadable.
+    func value<T: Decodable>(_ key: Key, or fallback: T) -> T { (try? decode(T.self, forKey: key)) ?? fallback }
+}
+
+extension FX.Trail {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        style = c.value(.style, or: style); size = c.value(.size, or: size); life = c.value(.life, or: life)
+    }
+}
+
+extension FX.Click {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        style = c.value(.style, or: style); size = c.value(.size, or: size)
+    }
+}
+
+extension FX.Border {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); width = c.value(.width, or: width)
+        radius = c.value(.radius, or: radius); animated = c.value(.animated, or: animated)
+    }
+}
+
+extension FX.Wall {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        style = c.value(.style, or: style); opacity = c.value(.opacity, or: opacity); speed = c.value(.speed, or: speed)
+    }
+}
+
+extension FX.Filter {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        tint = c.value(.tint, or: tint); tintStrength = c.value(.tintStrength, or: tintStrength)
+        scanlines = c.value(.scanlines, or: scanlines)
+        vignette = c.value(.vignette, or: vignette); vignetteStrength = c.value(.vignetteStrength, or: vignetteStrength)
+    }
+}
+
+extension FX.MenuBar {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); strength = c.value(.strength, or: strength); animated = c.value(.animated, or: animated)
+    }
+}
+
+extension FX.DockGlow {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); strength = c.value(.strength, or: strength)
+    }
+}
+
+extension FX.Apps {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        launch = c.value(.launch, or: launch); switchHUD = c.value(.switchHUD, or: switchHUD); bootSplash = c.value(.bootSplash, or: bootSplash)
+    }
+}
+
+extension FX.Shell {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        bar = c.value(.bar, or: bar); boot = c.value(.boot, or: boot)
+    }
+}
+
 // MARK: - Themes (one click sets a whole look)
 
 struct Theme: Identifiable {
