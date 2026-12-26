@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Tweakaroo
 {
@@ -338,7 +337,7 @@ namespace Tweakaroo
     {
         /// The setter exists so unit tests can point this at a temporary folder.
         public static string Dir { get; internal set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tweakaroo");
-        public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+        public static readonly JsonSerializerOptions Json = TolerantJson.Options();
 
         public static T Load<T>(string name) where T : new()
         {
