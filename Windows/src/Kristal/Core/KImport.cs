@@ -137,8 +137,9 @@ namespace Tweakaroo.Kristal
                 if (ap == "am" && hour == 12) hour = 0;
                 int month = int.Parse(us.Groups[1].Value), day = int.Parse(us.Groups[2].Value);
                 int minute = us.Groups[5].Success ? int.Parse(us.Groups[5].Value) : 0, second = us.Groups[6].Success ? int.Parse(us.Groups[6].Value) : 0;
-                // A date that cannot exist (month 25, 30 February) skips the row instead of stopping the import.
-                if (year < 1 || month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) || hour > 23 || minute > 59 || second > 59) return null;
+                // A date that cannot exist (month 25, 30 February) reads as no date instead of stopping
+                // the import: a post row is then skipped, a follower is kept without its follow date.
+                if (month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) || hour > 23 || minute > 59 || second > 59) return null;
                 return KT.Iso(new DateTime(year, month, day, hour, minute, second, DateTimeKind.Utc));
             }
             foreach (var f in new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd", "MMM d, yyyy", "d MMM yyyy", "ddd MMM dd HH:mm:ss zzz yyyy" })

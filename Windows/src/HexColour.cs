@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Tweakaroo
 {
     /// Colour parsing with no WPF types, so it can be unit tested on any system.
-    public static class ColourMath
+    public static class HexColour
     {
         /// Splits 0xRRGGBB into its three channels.
         public static (byte R, byte G, byte B) Unpack(uint v) => ((byte)(v >> 16), (byte)(v >> 8), (byte)v);

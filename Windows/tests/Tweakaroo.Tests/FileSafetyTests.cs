@@ -107,5 +107,25 @@ namespace Tweakaroo.Tests
             Assert.Equal(0, second.Applied);
             Assert.Equal(before, File.ReadAllText(csv));   // the source file is only ever read
         }
+
+        [Fact]
+        public void ImportingSkipsARowWithAnImpossibleDate()
+        {
+            using var store = new KStore(temp.File("kristal.db"));
+            var account = store.UpsertAccount(KPlatform.ShortVideo, "sample-id", "sample", "Sample", "import");
+            // Day-first 25/12/2026 reads as month 25 in the month-first order the importer expects.
+            var csv = temp.Write("posts.csv", "Video link,Post time,Video views\n" +
+                                              "https://videos.example/v/111,25/12/2026,100\n" +
+                                              "https://videos.example/v/222,12/24/2026,200\n");
+
+            var result = KImport.Commit(store, csv, account.Id);
+
+            Assert.Equal("imported", result.Status);
+            Assert.Equal(1, result.Applied);
+            Assert.Equal(1, result.Skipped);
+            var post = Assert.Single(KViews.Posts(store.Db));
+            Assert.Equal("https://videos.example/v/222", post.Permalink);
+            Assert.Equal(200, post.Views);
+        }
     }
 }

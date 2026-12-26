@@ -173,7 +173,7 @@ namespace Tweakaroo
 
         static Color? ParseHex(string hex)
         {
-            return ColourMath.ParseHex(hex) is { } c ? Color.FromRgb(c.R, c.G, c.B) : null;
+            return HexColour.ParseHex(hex) is { } c ? Color.FromRgb(c.R, c.G, c.B) : null;
         }
 
         static Task Send(ClientWebSocket s, string line, CancellationToken t) => s.SendAsync(Encoding.UTF8.GetBytes(line + "\r\n"), WebSocketMessageType.Text, true, t);

@@ -5,6 +5,8 @@ using Xunit;
 
 namespace Tweakaroo.Tests
 {
+    // Store.Dir is global, and xUnit runs collections in parallel: any class that touches Store belongs in this one.
+    [Collection("Store")]
     public sealed class SettingsTests : IDisposable
     {
         readonly TempFolder temp = new();

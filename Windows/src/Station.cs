@@ -38,7 +38,7 @@ namespace Tweakaroo
 
         public static Color Hex(uint v, double alpha = 1)
         {
-            var (r, g, b) = ColourMath.Unpack(v);
+            var (r, g, b) = HexColour.Unpack(v);
             return Color.FromArgb((byte)Math.Round(alpha * 255), r, g, b);
         }
         public static string Web(Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
