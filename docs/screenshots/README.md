@@ -12,7 +12,7 @@ display worth showing, and several shots need the camera, real windows or live e
 - Hide or crop the menu bar clock and anything with an account name.
 - No other company's logos, products or people on screen (including in wallpapers, web widgets or
   video clips).
-- Size: full-resolution PNG at the Mac's native resolution (Retina is fine), then save at most
+- Size: full-resolution PNG at the Mac's native resolution, then save at most
   2560 px wide. Keep each file under 1.5 MB if you can.
 - Light and dark: one look is enough; the station (default) look reads best on the page.
 
@@ -22,7 +22,7 @@ Save each one with exactly this name in this folder (`docs/screenshots/`).
 
 | # | File name | What to show | How to get there |
 |---|---|---|---|
-| 1 | `panel-themes.png` | The settings window on **Themes**, with one vivid theme marked active. | Menu bar icon › Open panel › Themes. |
+| 1 | `panel-themes.png` | The settings window on **Themes**, with one vivid theme marked active. | Menu bar icon › Open Tweakaroo › Themes. |
 | 2 | `desktop-theme.png` | The whole desktop in that theme: animated background, Tweakaroo's taskbar, screen-edge glow, a front-window border and two or three widgets. | Pick a theme, turn on Takeover, add a few widgets. Window of your choice in front. |
 | 3 | `screen-fx.png` | The **Screen FX** page with the infinity mirror on, so the effect shows around the panel itself. | Panel › Screen FX › Infinity mirror on. |
 | 4 | `widgets.png` | The desktop with about six widgets of different kinds and sizes, two dancing characters and one stash (drawn as an object, not a plain folder). | Panel › Widgets. Use demo notes and a demo to-do list. |
