@@ -13,7 +13,16 @@ Tweakaroo is a desktop customizer for the Mac (Swift, no outside libraries) with
 (C#, WPF). Everything it draws lives in overlay windows, and the only things it changes are your own
 user settings, which it records first so it can restore them. It is an alpha and a personal project.
 
-<!-- SCREENSHOTS -->
+![The Themes page: 28 one-click looks](docs/screenshots/panel-themes.jpg)
+
+| | |
+|---|---|
+| ![An animated desktop background: a sunset over a glowing grid](docs/screenshots/desktop-synth-grid.jpg) | ![The infinity mirror: the screen-edge light repeated inwards](docs/screenshots/effect-infinity-mirror.jpg) |
+| ![Kristal Command's overview, with sample data](docs/screenshots/kristal-overview.jpg) | ![A full-screen "Starting soon" scene with a countdown](docs/screenshots/scene-starting-soon.jpg) |
+
+<sub>Every picture here is drawn by the app itself in CI (`--snapshot`, `--render-fx`, `--kristal-show`)
+with throwaway settings and sample data. Shots of a full desktop still need a real Mac; see
+[the shot list](docs/screenshots/README.md).</sub>
 
 ## Try it
 
@@ -154,11 +163,11 @@ docs/screenshots/               screenshots, and the list of shots to take
 ASSETS.md                       every outside sound, picture, font and library, with its licence
 ```
 
-**One process, many overlay windows.** Every effect is a borderless, click-through window above or
-below your other windows, one per display. Effects are animation layers and particle emitters drawn in
-code: the repository has no sound, font or image files apart from the Windows app icon. Overlays pause
-when they are covered or the screen sleeps, and the Graphics page caps their frame rate and
-resolution.
+**One process, many overlay windows.** Every effect is a borderless, click-through window above or below
+your other windows, one per display. Effects are animation layers and particle emitters drawn in code:
+the apps ship no sound, font or image files apart from the Windows app icon (the pictures in `docs/` are
+screenshots). Overlays pause when they are covered or the screen sleeps, and the Graphics page caps
+their frame rate and resolution.
 
 **Settings are plain JSON, read field by field.** On the Mac each area (effects, widgets, studio, stream
 layouts) is a JSON value in the app's own preferences; the originals of changed system settings are a
