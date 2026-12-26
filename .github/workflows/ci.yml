@@ -33,6 +33,29 @@ jobs:
       - name: Unit tests
         run: swift test --parallel
 
+      # The app's own checks (every effect in invisible windows; the Kristal engine against a fake
+      # platform), then pictures of every effect, every panel page and every Kristal section, drawn
+      # with sample data. These modes use throwaway settings and change nothing on the runner.
+      - name: Self-test and pictures
+        run: |
+          BIN="$(swift build -c release --scratch-path .build --show-bin-path)/Tweakaroo"
+          mkdir -p pictures
+          "$BIN" --selftest
+          "$BIN" --kristal-test
+          "$BIN" --snapshot pictures/panel
+          "$BIN" --render-fx pictures/fx
+          "$BIN" --kristal-show pictures/kristal
+          find pictures -type f | sort
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tweakaroo-mac-pictures
+          path: pictures
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the app
         uses: actions/upload-artifact@v4
         with:
