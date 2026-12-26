@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag such as v2.0.0-alpha.1 to build both apps and publish them as a pre-release.
+# Push a tag such as v2.0.0-alpha.1 to test and build both apps and publish them as a pre-release.
+# Nothing is published unless both test runs pass.
 on:
   push:
     tags: ["v*"]
@@ -15,6 +16,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Unit tests
+        run: swift test
       - name: Build (ad hoc signed, not notarized)
         run: ./build.sh
       - name: Zip
@@ -37,6 +40,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
+      - name: Unit tests and Kristal engine checks
+        shell: bash   # stops at the first failure; PowerShell would only report the last command
+        run: |
+          dotnet test Windows/tests/Tweakaroo.Tests -c Release
+          dotnet run --project Windows/kristal-tests -c Release
       - name: Build (unsigned, never tested on a real PC)
         run: dotnet publish Windows/src/Tweakaroo.csproj -c Release -o Windows/publish
       - name: Rename
