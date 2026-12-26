@@ -20,6 +20,9 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable {
     case chibi
     var id: String { rawValue }
 
+    /// The kinds offered under "Add a widget". Dancing characters have their own card.
+    static var addable: [WidgetKind] { allCases.filter { $0 != .chibi } }
+
     var title: String {
         switch self {
         case .digitalClock: return "Digital clock"
@@ -152,10 +155,9 @@ struct WidgetItem: Codable, Identifiable, Equatable {
     /// Widgets saved by an older version lack the newer fields; they get defaults instead of being lost.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        func get<T: Decodable>(_ k: CodingKeys, _ f: T) -> T { (try? c.decode(T.self, forKey: k)) ?? f }
-        id = get(.id, UUID()); kind = try c.decode(WidgetKind.self, forKey: .kind); form = get(.form, .small)
-        x = get(.x, 100); y = get(.y, 100); text = get(.text, ""); list = get(.list, []); done = get(.done, [])
-        path = get(.path, ""); style = get(.style, ""); date = get(.date, 0); marks = get(.marks, [])
+        id = c.value(.id, or: UUID()); kind = try c.decode(WidgetKind.self, forKey: .kind); form = c.value(.form, or: .small)
+        x = c.value(.x, or: 100); y = c.value(.y, or: 100); text = c.value(.text, or: ""); list = c.value(.list, or: []); done = c.value(.done, or: [])
+        path = c.value(.path, or: ""); style = c.value(.style, or: ""); date = c.value(.date, or: 0); marks = c.value(.marks, or: [])
     }
 }
 
@@ -164,11 +166,7 @@ extension WidgetItem {
     /// added by a newer version) is skipped, instead of failing the whole list: that used to leave the
     /// desktop empty, and the next save then overwrote the user's layout. Nil only when `data` isn't a list.
     static func decodeList(_ data: Data) -> [WidgetItem]? {
-        struct Slot: Decodable {
-            let item: WidgetItem?
-            init(from decoder: Decoder) throws { item = try? WidgetItem(from: decoder) }
-        }
-        return (try? JSONDecoder().decode([Slot].self, from: data))?.compactMap(\.item)
+        (try? JSONDecoder().decode([Lossy<WidgetItem>].self, from: data))?.compactMap(\.value)
     }
 }
 

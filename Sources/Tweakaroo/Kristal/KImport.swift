@@ -103,11 +103,12 @@ enum KTabular {
         guard let s = raw?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
         if s.count == 10, let n = Double(s), s.allSatisfy(\.isNumber) { return KT.iso(n) }
         if s.count == 13, let n = Double(s), s.allSatisfy(\.isNumber) { return KT.iso(n / 1000) }
-        let us = try! NSRegularExpression(pattern: #"^(\d{1,2})/(\d{1,2})/(\d{2,4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?$"#, options: .caseInsensitive)
+        // [0-9], not \d: \d also matches other scripts' digits, which Int() can't read.
+        let us = try! NSRegularExpression(pattern: #"^([0-9]{1,2})/([0-9]{1,2})/([0-9]{2,4})(?:[ ,T]+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\s*([ap]m)?)?$"#, options: .caseInsensitive)
         if let m = us.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) {
             func g(_ i: Int) -> String? { Range(m.range(at: i), in: s).map { String(s[$0]) } }
-            var year = Int(g(3)!)!; if year < 100 { year += 2000 }
-            var hour = Int(g(4) ?? "0")!
+            guard var year = g(3).flatMap({ Int($0) }), var hour = Int(g(4) ?? "0") else { return nil }
+            if year < 100 { year += 2000 }
             let ap = g(7)?.lowercased()
             if ap == "pm" && hour < 12 { hour += 12 }
             if ap == "am" && hour == 12 { hour = 0 }
