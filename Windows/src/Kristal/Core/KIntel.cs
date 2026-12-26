@@ -462,7 +462,8 @@ namespace Tweakaroo.Kristal
             // Numbers are [0-9], not \d: \d also matches other scripts' digits, which the parsers can't read.
             Take(@"\b(?:in the |over the |during the )?(?:last|past|previous)\s+([0-9]+)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|years?|yrs?|y)\b", g =>
             {
-                double n = double.Parse(g[1].Value, CultureInfo.InvariantCulture); string u = g[2].Value;
+                // Capped: a very long number would otherwise show as "the last -2147483648 days".
+                double n = Math.Min(double.Parse(g[1].Value, CultureInfo.InvariantCulture), 1_000_000); string u = g[2].Value;
                 var (secs, word) = u.StartsWith("h") ? (KT.Hour, "hours") : u.StartsWith("d") ? (KT.Day, "days") : u.StartsWith("w") ? (7 * KT.Day, "weeks") : u.StartsWith("mo") ? (30 * KT.Day, "months") : (365 * KT.Day, "years");
                 q.Since = t - n * secs; q.Understood.Add($"published in the last {(int)n} {word}");
             });
