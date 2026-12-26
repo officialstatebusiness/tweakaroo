@@ -121,8 +121,9 @@ extension Data {
 func kCompact(_ n: Double?) -> String {
     guard let n else { return "—" }
     let a = abs(n)
-    if a >= 1e9 { return String(format: a >= 1e10 ? "%.0fB" : "%.1fB", n / 1e9) }
-    if a >= 1e6 { return String(format: a >= 1e7 ? "%.0fM" : "%.1fM", n / 1e6) }
+    // 999,999 is "1.0M", not "1000K".
+    if a >= 999.5e6 { return String(format: a >= 1e10 ? "%.0fB" : "%.1fB", n / 1e9) }
+    if a >= 999.5e3 { return String(format: a >= 1e7 ? "%.0fM" : "%.1fM", n / 1e6) }
     if a >= 1e4 { return String(format: "%.0fK", n / 1e3) }
     if a >= 1e3 { return String(format: "%.1fK", n / 1e3) }
     return String(Int(n.rounded()))
