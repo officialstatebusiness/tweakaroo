@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+    paths-ignore: ["**.md", "docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -56,11 +58,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Zipped with ditto: artifacts don't keep file modes, and an app without its executable bit won't open.
+      - name: Zip the app
+        run: ditto -c -k --keepParent build/Tweakaroo.app Tweakaroo-mac.zip
+
       - name: Upload the app
         uses: actions/upload-artifact@v4
         with:
           name: Tweakaroo-mac
-          path: build/Tweakaroo.app
+          path: Tweakaroo-mac.zip
           if-no-files-found: error
           retention-days: 14
 
