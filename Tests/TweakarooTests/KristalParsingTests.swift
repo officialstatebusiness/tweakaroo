@@ -188,6 +188,15 @@ final class KristalParsingTests: XCTestCase {
         XCTAssertEqual(who.audience.map(\.bucket), ["18\u{2013}24", "female", "CA"])
     }
 
+    /// Regression: \d matched other scripts' digits and a force-unwrapped Double() then crashed the
+    /// app while the user was typing a question.
+    func testQueryWithOtherDigitsDoesNotCrash() {
+        let q = KAsk.parse("clips from the last \u{0665} days, top \u{0663}", now: now)
+        XCTAssertNil(q.since)
+        XCTAssertNil(q.limit)
+        XCTAssertNil(KAsk.parse("top 99999999999999999999", now: now).limit, "too big for Int: no limit, no crash")
+    }
+
     func testQueryReportsWhatItDidNotUnderstand() {
         let q = KAsk.parse("purple elephants", now: now)
         XCTAssertEqual(q.leftover, ["purple", "elephants"])

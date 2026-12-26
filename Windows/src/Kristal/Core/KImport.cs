@@ -89,18 +89,19 @@ namespace Tweakaroo.Kristal
             outRow[prefix] = v is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : v.ToJsonString();
         }
 
+        // The patterns below say [0-9], not \d: \d also matches other scripts' digits, which Parse rejects.
         public static long? Count(string raw)
         {
             if (raw == null) return null;
             string s = raw.ToLowerInvariant().Replace(" ", "");
             if (s.Length == 0 || s == "-" || s == "n/a" || s == "—") return null;
             if (s.EndsWith("%")) s = s[..^1];
-            var m = Regex.Match(s, @"^([\d.,]+)([kmb])?$");
+            var m = Regex.Match(s, @"^([0-9.,]+)([kmb])?$");
             if (!m.Success) return null;
             string body = m.Groups[1].Value; string suf = m.Groups[2].Value;
             double v;
             if (suf.Length > 0) { if (!double.TryParse(body.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return null; }
-            else if (Regex.IsMatch(body, @"^\d{1,3}([.,]\d{3})+$")) v = double.Parse(new string(body.Where(char.IsDigit).ToArray()), CultureInfo.InvariantCulture);
+            else if (Regex.IsMatch(body, @"^[0-9]{1,3}([.,][0-9]{3})+$")) v = double.Parse(new string(body.Where(char.IsDigit).ToArray()), CultureInfo.InvariantCulture);
             else if (!double.TryParse(body.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return null;
             double mult = suf == "k" ? 1e3 : suf == "m" ? 1e6 : suf == "b" ? 1e9 : 1;
             return (long)Math.Round(v * mult, MidpointRounding.AwayFromZero);
@@ -117,7 +118,7 @@ namespace Tweakaroo.Kristal
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             string s = raw.Trim();
-            if (Regex.IsMatch(s, @"^\d+(:\d{1,2}){1,2}$")) return s.Split(':').Aggregate(0.0, (acc, p) => acc * 60 + double.Parse(p, CultureInfo.InvariantCulture));
+            if (Regex.IsMatch(s, @"^[0-9]+(:[0-9]{1,2}){1,2}$")) return s.Split(':').Aggregate(0.0, (acc, p) => acc * 60 + double.Parse(p, CultureInfo.InvariantCulture));
             return double.TryParse(s.TrimEnd('s', 'S'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
         }
 
@@ -125,9 +126,9 @@ namespace Tweakaroo.Kristal
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             string s = raw.Trim();
-            if (s.Length == 10 && s.All(char.IsDigit)) return KT.Iso(double.Parse(s, CultureInfo.InvariantCulture));
-            if (s.Length == 13 && s.All(char.IsDigit)) return KT.Iso(double.Parse(s, CultureInfo.InvariantCulture) / 1000);
-            var us = Regex.Match(s, @"^(\d{1,2})/(\d{1,2})/(\d{2,4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?$", RegexOptions.IgnoreCase);
+            if (s.Length == 10 && s.All(char.IsAsciiDigit)) return KT.Iso(double.Parse(s, CultureInfo.InvariantCulture));
+            if (s.Length == 13 && s.All(char.IsAsciiDigit)) return KT.Iso(double.Parse(s, CultureInfo.InvariantCulture) / 1000);
+            var us = Regex.Match(s, @"^([0-9]{1,2})/([0-9]{1,2})/([0-9]{2,4})(?:[ ,T]+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\s*([ap]m)?)?$", RegexOptions.IgnoreCase);
             if (us.Success)
             {
                 int year = int.Parse(us.Groups[3].Value); if (year < 100) year += 2000;
