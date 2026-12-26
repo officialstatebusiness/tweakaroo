@@ -103,17 +103,24 @@ enum KTabular {
         guard let s = raw?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
         if s.count == 10, let n = Double(s), s.allSatisfy(\.isNumber) { return KT.iso(n) }
         if s.count == 13, let n = Double(s), s.allSatisfy(\.isNumber) { return KT.iso(n / 1000) }
-        let us = try! NSRegularExpression(pattern: #"^(\d{1,2})/(\d{1,2})/(\d{2,4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?$"#, options: .caseInsensitive)
+        // [0-9], not \d: \d also matches other scripts' digits, which Int() can't read.
+        let us = try! NSRegularExpression(pattern: #"^([0-9]{1,2})/([0-9]{1,2})/([0-9]{2,4})(?:[ ,T]+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\s*([ap]m)?)?$"#, options: .caseInsensitive)
         if let m = us.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) {
             func g(_ i: Int) -> String? { Range(m.range(at: i), in: s).map { String(s[$0]) } }
-            var year = Int(g(3)!)!; if year < 100 { year += 2000 }
-            var hour = Int(g(4) ?? "0")!
+            guard var year = g(3).flatMap({ Int($0) }), var hour = Int(g(4) ?? "0") else { return nil }
+            if year < 100 { year += 2000 }
             let ap = g(7)?.lowercased()
             if ap == "pm" && hour < 12 { hour += 12 }
             if ap == "am" && hour == 12 { hour = 0 }
             var c = DateComponents(); c.year = year; c.month = Int(g(1)!); c.day = Int(g(2)!); c.hour = hour; c.minute = Int(g(5) ?? "0"); c.second = Int(g(6) ?? "0")
             var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
-            return cal.date(from: c).map { KT.iso($0) }
+            // The calendar is lenient: month 25 or 30 February would roll over into a real but wrong
+            // date. A date that cannot exist is rejected instead, so that row is skipped.
+            guard let d = cal.date(from: c) else { return nil }
+            let back = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: d)
+            guard back.year == c.year, back.month == c.month, back.day == c.day,
+                  back.hour == c.hour, back.minute == c.minute, back.second == c.second else { return nil }
+            return KT.iso(d)
         }
         if let d = KT.parse(s) { return KT.iso(d) }
         for f in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd", "MMM d, yyyy", "d MMM yyyy", "EEE MMM dd HH:mm:ss Z yyyy"] {

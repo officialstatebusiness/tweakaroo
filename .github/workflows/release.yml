@@ -1,0 +1,78 @@
+name: Release
+
+# Push a tag such as v2.0.0-alpha.1 to test and build both apps and publish them as a pre-release.
+# Nothing is published unless both test runs pass.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Mac app
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: swift test
+      - name: Build (ad hoc signed, not notarized)
+        run: ./build.sh
+      - name: Zip
+        run: ditto -c -k --keepParent build/Tweakaroo.app Tweakaroo-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: Tweakaroo-mac.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: Unit tests and Kristal engine checks
+        shell: bash   # stops at the first failure; PowerShell would only report the last command
+        run: |
+          dotnet test Windows/tests/Tweakaroo.Tests -c Release
+          dotnet run --project Windows/kristal-tests -c Release
+      - name: Build (unsigned, never tested on a real PC)
+        run: dotnet publish Windows/src/Tweakaroo.csproj -c Release -o Windows/publish
+      - name: Rename
+        shell: bash
+        run: mv Windows/publish/Tweakaroo.exe Tweakaroo-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Tweakaroo-windows-x64.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish the pre-release
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" out/*
+          --repo "$GITHUB_REPOSITORY" --prerelease --generate-notes
+          --title "Tweakaroo $GITHUB_REF_NAME"

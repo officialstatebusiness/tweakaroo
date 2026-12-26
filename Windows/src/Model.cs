@@ -2,21 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Windows.Media;
 
 namespace Tweakaroo
 {
     // ---------- Colour ----------
 
-    public struct RGB
+    public partial struct RGB
     {
         public double R { get; set; }
         public double G { get; set; }
         public double B { get; set; }
         public RGB(double r, double g, double b) { R = r; G = g; B = b; }
 
-        public Color C(double a = 1) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), B8(R), B8(G), B8(B));
         static byte B8(double v) => (byte)Math.Round(Math.Clamp(v, 0, 1) * 255);
         public RGB Mix(RGB o, double t) => new RGB(R + (o.R - R) * t, G + (o.G - G) * t, B + (o.B - B) * t);
         public string Hex => $"#{B8(R):X2}{B8(G):X2}{B8(B):X2}";
@@ -338,15 +335,16 @@ namespace Tweakaroo
 
     public static class Store
     {
-        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tweakaroo");
-        public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+        /// The setter exists so unit tests can point this at a temporary folder.
+        public static string Dir { get; internal set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tweakaroo");
+        public static readonly JsonSerializerOptions Json = TolerantJson.Options();
 
         public static T Load<T>(string name) where T : new()
         {
             try
             {
                 var p = Path.Combine(Dir, name);
-                if (File.Exists(p)) return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json) ?? new T();
+                if (File.Exists(p)) return TolerantJson.Read<T>(File.ReadAllText(p), Json) ?? new T();
             }
             catch { }
             return new T();
@@ -362,30 +360,6 @@ namespace Tweakaroo
                 File.Move(p + ".tmp", p, true);
             }
             catch { }
-        }
-    }
-
-    /// The one place settings live. Anything that draws listens to Changed.
-    public static class AppState
-    {
-        public static FX Fx = Store.Load<FX>("fx.json");
-        public static event Action Changed;
-        static bool pending;
-
-        public static void Update(Action<FX> change)
-        {
-            change(Fx);
-            Fire();
-        }
-
-        public static void Apply(Theme t) { Fx = t.Make(Fx); Fire(); }
-
-        public static void Fire()
-        {
-            Changed?.Invoke();
-            if (pending) return;
-            pending = true;
-            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() => { pending = false; Store.Save("fx.json", Fx); }), System.Windows.Threading.DispatcherPriority.Background);
         }
     }
 }

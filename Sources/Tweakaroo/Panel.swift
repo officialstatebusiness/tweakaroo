@@ -990,7 +990,7 @@ struct WidgetsTab: View {
                     .labelsHidden().pickerStyle(.segmented).fixedSize()
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                ForEach(WidgetKind.allCases) { kind in
+                ForEach(WidgetKind.addable) { kind in
                     Button { widgets.add(kind, form) } label: {
                         HStack(spacing: 8) {
                             Image(systemName: kind.icon).font(.system(size: 15)).frame(width: 22).foregroundStyle(s.accent)

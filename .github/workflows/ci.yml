@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Mac (Swift)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version || true
+          swift --version
+
+      - name: Build the app bundle (ad hoc, unsigned)
+        run: ./build.sh
+
+      - name: Unit tests
+        run: swift test --parallel
+
+      # The app's own checks (every effect in invisible windows; the Kristal engine against a fake
+      # platform), then pictures of every effect, every panel page and every Kristal section, drawn
+      # with sample data. These modes use throwaway settings and change nothing on the runner.
+      - name: Self-test and pictures
+        run: |
+          BIN="$(swift build -c release --scratch-path .build --show-bin-path)/Tweakaroo"
+          # Each mode gets fifteen minutes (drawing every effect takes about five) and its own log section. `script` gives it a terminal, so its
+          # output isn't lost in a buffer if the time limit stops it.
+          check() {
+            echo "::group::Tweakaroo $*"
+            local status=0
+            script -q /dev/null perl -e 'alarm shift; exec @ARGV' 900 "$BIN" "$@" || status=$?
+            echo "::endgroup::"
+            [ $status -eq 0 ] || { echo "::error::Tweakaroo $* exited with $status"; return $status; }
+          }
+          mkdir -p pictures
+          check --selftest
+          check --kristal-test
+          check --snapshot "$PWD/pictures/panel"
+          check --render-fx "$PWD/pictures/fx"
+          check --kristal-show "$PWD/pictures/kristal"
+          find pictures -type f | sort
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tweakaroo-mac-pictures
+          path: pictures
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Zipped with ditto: artifacts don't keep file modes, and an app without its executable bit won't open.
+      - name: Zip the app
+        run: ditto -c -k --keepParent build/Tweakaroo.app Tweakaroo-mac.zip
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tweakaroo-mac
+          path: Tweakaroo-mac.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows (C#)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Build the app (self-contained exe)
+        run: dotnet publish Windows/src/Tweakaroo.csproj -c Release -o Windows/publish
+
+      - name: Kristal engine checks
+        run: dotnet run --project Windows/kristal-tests -c Release
+
+      - name: Unit tests
+        run: dotnet test Windows/tests/Tweakaroo.Tests -c Release --logger "console;verbosity=normal"
+
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tweakaroo-windows
+          path: Windows/publish/Tweakaroo.exe
+          if-no-files-found: error
+          retention-days: 14

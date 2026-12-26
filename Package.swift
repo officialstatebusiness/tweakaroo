@@ -8,5 +8,6 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(name: "Tweakaroo", path: "Sources/Tweakaroo"),
+        .testTarget(name: "TweakarooTests", dependencies: ["Tweakaroo"], path: "Tests/TweakarooTests"),
     ]
 )

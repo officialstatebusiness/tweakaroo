@@ -436,7 +436,7 @@ namespace Tweakaroo.Kristal
             if (!string.IsNullOrEmpty(w))
             {
                 w = w.Trim();
-                if (w.StartsWith("engagement") || w == "er" || w.StartsWith("interaction")) return "engagement";
+                if (w.StartsWith("engag") || w == "er" || w.StartsWith("interaction")) return "engagement";
                 if (w.Contains("per hour") || w == "velocity") return "velocity";
                 if (w.StartsWith("view") || w.StartsWith("play")) return "views";
                 if (w.StartsWith("like")) return "likes";
@@ -459,7 +459,8 @@ namespace Tweakaroo.Kristal
                 foreach (Match m in Regex.Matches(s, pattern).Cast<Match>().ToList()) { fn(m.Groups); int i = s.IndexOf(m.Value, StringComparison.Ordinal); if (i >= 0) s = s.Remove(i, m.Value.Length).Insert(i, " "); }
             }
             string G(GroupCollection g, int i) => g[i].Success && g[i].Value.Length > 0 ? g[i].Value : null;
-            Take(@"\b(?:in the |over the |during the )?(?:last|past|previous)\s+(\d+)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|years?|yrs?|y)\b", g =>
+            // Numbers are [0-9], not \d: \d also matches other scripts' digits, which the parsers can't read.
+            Take(@"\b(?:in the |over the |during the )?(?:last|past|previous)\s+([0-9]+)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|years?|yrs?|y)\b", g =>
             {
                 double n = double.Parse(g[1].Value, CultureInfo.InvariantCulture); string u = g[2].Value;
                 var (secs, word) = u.StartsWith("h") ? (KT.Hour, "hours") : u.StartsWith("d") ? (KT.Day, "days") : u.StartsWith("w") ? (7 * KT.Day, "weeks") : u.StartsWith("mo") ? (30 * KT.Day, "months") : (365 * KT.Day, "years");
@@ -484,11 +485,11 @@ namespace Tweakaroo.Kristal
                 q.Conditions.Add((m, op, v));
                 q.Understood.Add($"{m} {op} " + (m == "engagement" ? (v * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%" : m == "lift" ? "×" + v.ToString("0.##", CultureInfo.InvariantCulture) : KFmt.Compact(v)));
             }
-            Take(@"\b(?:with\s+|having\s+)?" + OpRx + @"\s*([\d.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?" + MetricRx + "?", g => Cond(Ops[g[1].Value], g[2].Value, G(g, 3), G(g, 4)));
-            Take(@"([\d.,]+)\s*(k|m|%|x)?\s*(\+|or more|and up|or higher)\s*" + MetricRx + "?", g => Cond(">=", g[1].Value, G(g, 2), G(g, 4)));
-            Take(@"\b(?:with\s+)?([\d.,]+)\s*(k|m|%|x)?\s*" + MetricRx + @"\s*(or more|and up|or higher|\+)", g => Cond(">=", g[1].Value, G(g, 2), G(g, 3)));
-            Take(@"\b(top|best)\s*(\d+)?\b", g => { q.Sort = ("traction", true); if (G(g, 2) is string n) q.Limit = int.Parse(n); q.Understood.Add(G(g, 2) != null ? $"best {G(g, 2)} by traction" : "best by traction"); });
-            Take(@"\b(worst|bottom|weakest|underperforming|flops?)\s*(\d+)?\b", g => { q.Sort = ("traction", false); if (G(g, 2) is string n) q.Limit = int.Parse(n); q.Understood.Add("weakest by traction"); });
+            Take(@"\b(?:with\s+|having\s+)?" + OpRx + @"\s*([0-9.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?" + MetricRx + "?", g => Cond(Ops[g[1].Value], g[2].Value, G(g, 3), G(g, 4)));
+            Take(@"([0-9.,]+)\s*(k|m|%|x)?\s*(\+|or more|and up|or higher)\s*" + MetricRx + "?", g => Cond(">=", g[1].Value, G(g, 2), G(g, 4)));
+            Take(@"\b(?:with\s+)?([0-9.,]+)\s*(k|m|%|x)?\s*" + MetricRx + @"\s*(or more|and up|or higher|\+)", g => Cond(">=", g[1].Value, G(g, 2), G(g, 3)));
+            Take(@"\b(top|best)\s*([0-9]+)?\b", g => { q.Sort = ("traction", true); if (int.TryParse(G(g, 2), out var n)) q.Limit = n; q.Understood.Add(G(g, 2) != null ? $"best {G(g, 2)} by traction" : "best by traction"); });
+            Take(@"\b(worst|bottom|weakest|underperforming|flops?)\s*([0-9]+)?\b", g => { q.Sort = ("traction", false); if (int.TryParse(G(g, 2), out var n)) q.Limit = n; q.Understood.Add("weakest by traction"); });
             Take(@"\bmost\s+(viewed|views|liked|likes|commented|comments|shared|shares|saved|saves|engaging|engagement)\b", g => { string k = Metric(g[1].Value.Replace("ed", "e"), null); q.Sort = (k, true); q.Understood.Add("sorted by " + k); });
             Take(@"\b(trending|rising|fastest|hot|taking off|picking up|growing)\b", _ => { q.Sort = ("velocity", true); q.Understood.Add("sorted by current views per hour"); });
             Take(@"\b(newest|latest|most recent|recent)\b", _ => { q.Sort = ("published", true); q.Understood.Add("newest first"); });
