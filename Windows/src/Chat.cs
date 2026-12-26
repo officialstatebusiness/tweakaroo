@@ -129,7 +129,7 @@ namespace Tweakaroo
                     if (!res.EndOfMessage) continue;
                     foreach (var raw in sb.ToString().Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
                     {
-                        var (tags, line) = SplitTags(raw);
+                        var (tags, line) = ChatParsing.SplitTags(raw);
                         if (line.StartsWith("PING")) { await Send(sock, "PONG" + line.Substring(4), t); continue; }
                         if (line.Contains(" RECONNECT")) { reconnect = true; break; }
                         if (line.Contains(" NOTICE ") && line.Contains("Login")) { SetState("The chat server refused the sign-in.", failed: true); return; }
@@ -157,20 +157,6 @@ namespace Tweakaroo
             }
         }
 
-        static (Dictionary<string, string>, string) SplitTags(string raw)
-        {
-            var tags = new Dictionary<string, string>();
-            if (!raw.StartsWith("@")) return (tags, raw);
-            int sp = raw.IndexOf(' ');
-            if (sp < 0) return (tags, raw);
-            foreach (var kv in raw.Substring(1, sp - 1).Split(';'))
-            {
-                int eq = kv.IndexOf('=');
-                if (eq > 0) tags[kv.Substring(0, eq)] = kv.Substring(eq + 1).Replace("\\s", " ");
-            }
-            return (tags, raw.Substring(sp + 1));
-        }
-
         static Color? ParseHex(string hex)
         {
             return HexColour.ParseHex(hex) is { } c ? Color.FromRgb(c.R, c.G, c.B) : null;
@@ -179,14 +165,6 @@ namespace Tweakaroo
         static Task Send(ClientWebSocket s, string line, CancellationToken t) => s.SendAsync(Encoding.UTF8.GetBytes(line + "\r\n"), WebSocketMessageType.Text, true, t);
 
         // ------------------------------------------------------------ Live video site
-
-        static string VideoId(string link)
-        {
-            link = (link ?? "").Trim();
-            var m = Regex.Match(link, @"(?:v=|youtu\.be/|/live/|/shorts/|/embed/)([A-Za-z0-9_-]{11})");
-            if (m.Success) return m.Groups[1].Value;
-            return Regex.IsMatch(link, @"^[A-Za-z0-9_-]{11}$") ? link : null;
-        }
 
         static async Task<JsonDocument> GetJson(string url, CancellationToken t)
         {
@@ -205,7 +183,7 @@ namespace Tweakaroo
         static async Task LiveVideo(string key, string link, CancellationToken t)
         {
             key = (key ?? "").Trim();
-            var id = VideoId(link);
+            var id = ChatParsing.VideoId(link);
             if (key.Length == 0) { SetState("Paste your video site API key first (see the note under it).", failed: true); return; }
             if (id == null) { SetState("Paste the link of the live stream.", failed: true); return; }
             SetState("Finding the live chat…");

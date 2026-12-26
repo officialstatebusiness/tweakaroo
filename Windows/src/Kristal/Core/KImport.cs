@@ -110,7 +110,7 @@ namespace Tweakaroo.Kristal
         public static double? Share(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
-            if (!double.TryParse(raw.Trim().Replace("%", "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return null;
+            if (!double.TryParse(raw.Trim().Replace("%", "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n)) return null;   // "NaN" parses too
             return raw.Contains('%') || n > 1 ? n / 100 : n;
         }
 
@@ -323,6 +323,13 @@ namespace Tweakaroo.Kristal
             return platform switch { KPlatform.ShortVideo => "short", KPlatform.PhotoApp => dur.HasValue ? "clip" : "image", KPlatform.Microblog => "text", _ => (dur ?? 999) <= 60 ? "short" : "video" };
         }
 
+        // The "v" of a ".../watch?v=" link, else the last part of the path.
+        static string LinkId(string link)
+        {
+            var watch = Regex.Match(link, @"/watch\?(?:[^#]*&)?v=([^&#]+)");
+            return watch.Success ? watch.Groups[1].Value : link.Split('?')[0].TrimEnd('/').Split('/').Last();
+        }
+
         public sealed class Result { public string Status, Shape, Note; public int Applied, Skipped; }
 
         public static Result Commit(KStore store, string path, string accountId, DateTime? nowArg = null)
@@ -345,7 +352,7 @@ namespace Tweakaroo.Kristal
                         string caption = V(r, "caption") ?? "", title = V(r, "title") ?? "";
                         var dur = KTabular.Duration(V(r, "durationS"));
                         string ext = V(r, "externalId") ?? "";
-                        if (ext.Length == 0 && V(r, "permalink") is string link && link.Length > 0) ext = link.Split('?')[0].TrimEnd('/').Split('/').Last();
+                        if (ext.Length == 0 && V(r, "permalink") is string link && link.Length > 0) ext = LinkId(link);
                         if (ext.Length == 0) ext = "derived:" + KID.Shape(pub, caption.Length > 0 ? caption : title);
                         string firstLine = caption.Split('\n')[0];
                         posts.Add(new KPostDraft { ExternalId = ext, Kind = KindFrom(V(r, "kind"), dur, account.Platform), Title = title.Length > 0 ? title : firstLine.Length > 120 ? firstLine[..120] : firstLine,
