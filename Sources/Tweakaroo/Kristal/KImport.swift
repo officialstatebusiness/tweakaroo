@@ -84,27 +84,34 @@ enum KTabular {
         else { v = Double(body.replacingOccurrences(of: ",", with: ".")) }
         guard let v else { return nil }
         let mult: Double = suffix == "k" ? 1e3 : suffix == "m" ? 1e6 : suffix == "b" ? 1e9 : 1
-        return Int((v * mult).rounded())
+        // nil, not a crash, for a number too large to hold.
+        return Int(exactly: (v * mult).rounded())
     }
 
     static func share(_ raw: String?) -> Double? {
         guard let raw, !raw.trimmingCharacters(in: .whitespaces).isEmpty,
-              let n = Double(raw.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "%", with: "").replacingOccurrences(of: ",", with: ".")) else { return nil }
+              let n = Double(raw.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "%", with: "").replacingOccurrences(of: ",", with: ".")), n.isFinite else { return nil }
         return raw.contains("%") || n > 1 ? n / 100 : n
     }
 
     static func duration(_ raw: String?) -> Double? {
         guard let s = raw?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
-        if s.range(of: #"^\d+(:\d{1,2}){1,2}$"#, options: .regularExpression) != nil { return s.split(separator: ":").reduce(0) { $0 * 60 + (Double($1) ?? 0) } }
-        return Double(s.hasSuffix("s") ? String(s.dropLast()) : s)
+        let seconds: Double?
+        if s.range(of: #"^\d+(:\d{1,2}){1,2}$"#, options: .regularExpression) != nil {
+            seconds = s.split(separator: ":").reduce(0.0) { $0 * 60 + (Double($1) ?? 0) }
+        } else {
+            seconds = Double(s.hasSuffix("s") ? String(s.dropLast()) : s)
+        }
+        // Double() also reads "nan" and "inf", which crash the app where a duration is made into an Int.
+        return seconds.flatMap { $0 >= 0 && $0 < 1e9 ? $0 : nil }
     }
 
     static func date(_ raw: String?) -> String? {
         guard let s = raw?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
         if s.count == 10, let n = Double(s), s.allSatisfy(\.isNumber) { return KT.iso(n) }
         if s.count == 13, let n = Double(s), s.allSatisfy(\.isNumber) { return KT.iso(n / 1000) }
-        // [0-9], not \d: \d also matches other scripts' digits, which Int() can't read.
-        let us = try! NSRegularExpression(pattern: #"^([0-9]{1,2})/([0-9]{1,2})/([0-9]{2,4})(?:[ ,T]+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\s*([ap]m)?)?$"#, options: .caseInsensitive)
+        // Month first, with "/" or "-". [0-9], not \d: \d also matches other scripts' digits, which Int() can't read.
+        let us = try! NSRegularExpression(pattern: #"^([0-9]{1,2})[/-]([0-9]{1,2})[/-]([0-9]{2,4})(?:[ ,T]+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\s*([ap]m)?)?$"#, options: .caseInsensitive)
         if let m = us.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) {
             func g(_ i: Int) -> String? { Range(m.range(at: i), in: s).map { String(s[$0]) } }
             guard var year = g(3).flatMap({ Int($0) }), var hour = Int(g(4) ?? "0") else { return nil }
@@ -305,6 +312,13 @@ enum KImport {
         }
     }
 
+    /// The post's id as its link gives it: the `v` of a ".../watch?v=" link, else the last part of the path.
+    static func linkId(_ link: String) -> String {
+        if let c = URLComponents(string: link), c.path.hasSuffix("/watch"), let id = c.queryItems?.first(where: { $0.name == "v" })?.value { return id }
+        let path = String(link.split(separator: "?").first ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return path.split(separator: "/").last.map(String.init) ?? ""
+    }
+
     struct Result { var status: String; var shape: String; var applied: Int; var skipped: Int; var note: String }
 
     static func commit(_ store: KStore, _ url: URL, accountId: String, now: Date = Date()) throws -> Result {
@@ -322,9 +336,7 @@ enum KImport {
                 let caption = v(r, .caption) ?? "", title = v(r, .title) ?? ""
                 let dur = KTabular.duration(v(r, .durationS))
                 var ext = v(r, .externalId) ?? ""
-                if ext.isEmpty, let link = v(r, .permalink), !link.isEmpty {
-                    ext = String(link.split(separator: "?").first ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/")).split(separator: "/").last.map(String.init) ?? ""
-                }
+                if ext.isEmpty, let link = v(r, .permalink), !link.isEmpty { ext = linkId(link) }
                 if ext.isEmpty { ext = "derived:" + KID.shape([pub, caption.isEmpty ? title : caption]) }
                 posts.append(KPostDraft(externalId: ext, kind: kindFrom(v(r, .kind), dur, account.platform),
                                         title: title.isEmpty ? String((caption.split(separator: "\n").first ?? "").prefix(120)) : title, caption: caption,

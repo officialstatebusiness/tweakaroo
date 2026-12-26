@@ -21,7 +21,8 @@ enum KTone {
     static let boost: Set<String> = ["very", "so", "really", "super", "extremely", "totally", "absolutely"]
 
     static func score(_ text: String) -> Double {
-        let lower = text.lowercased()
+        // Phone keyboards type a curly apostrophe; "don’t" must still read as a negation.
+        let lower = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
         var sum = 0.0, flip = 0, mult = 1.0
         let rx = try! NSRegularExpression(pattern: "[a-z']+")
         for m in rx.matches(in: lower, range: NSRange(lower.startIndex..., in: lower)) {
@@ -443,7 +444,8 @@ enum KAsk {
         }
         // Numbers are [0-9], not \d: \d also matches other scripts' digits, which Double() can't read.
         take(#"\b(?:in the |over the |during the )?(?:last|past|previous)\s+([0-9]+)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|years?|yrs?|y)\b"#) { g in
-            let n = Double(g[1]!)!, u = g[2]!
+            // Capped: a very long number would crash Int(n) below while the question is still being typed.
+            let n = min(Double(g[1]!)!, 1_000_000), u = g[2]!
             let (secs, word): (Double, String) = u.hasPrefix("h") ? (KT.hour, "hours") : u.hasPrefix("d") ? (KT.day, "days") : u.hasPrefix("w") ? (7 * KT.day, "weeks") : u.hasPrefix("mo") ? (30 * KT.day, "months") : (365 * KT.day, "years")
             q.since = t - n * secs; q.understood.append("published in the last \(Int(n)) \(word)")
         }
@@ -469,7 +471,10 @@ enum KAsk {
             q.conditions.append((m, op, v))
             q.understood.append("\(m) \(op) " + (m == "engagement" ? "\(String(format: "%g", v * 100))%" : m == "lift" ? "×\(String(format: "%g", v))" : kCompact(v)))
         }
-        take(#"\b(?:with\s+|having\s+)?"# + opRx + #"\s*([0-9.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?"# + metricRx + "?") { g in cond(ops[g[1]!]!, g[2]!, g[3], g[4]) }
+        // The metric can come after the number ("over 100 likes") or before ("likes over 100"); after wins.
+        take(#"(?:\b(?<!most )"# + metricRx + #"\s+)?(?:\b(?:with|having)\s+)?"# + opRx + #"\s*([0-9.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?"# + metricRx + "?") { g in
+            cond(ops[g[2]!]!, g[3]!, g[4], g[5] ?? g[1])
+        }
         take(#"([0-9.,]+)\s*(k|m|%|x)?\s*(\+|or more|and up|or higher)\s*"# + metricRx + "?") { g in cond(">=", g[1]!, g[2], g[4]) }
         take(#"\b(?:with\s+)?([0-9.,]+)\s*(k|m|%|x)?\s*"# + metricRx + #"\s*(or more|and up|or higher|\+)"#) { g in cond(">=", g[1]!, g[2], g[3]) }
         take(#"\b(top|best)\s*([0-9]+)?\b"#) { g in q.sort = ("traction", true); if let n = g[2] { q.limit = Int(n) }; q.understood.append(g[2].map { "best \($0) by traction" } ?? "best by traction") }
@@ -601,7 +606,9 @@ enum KCaption {
         let words = wordRx.matches(in: body, range: NSRange(body.startIndex..., in: body)).map { String(body[Range($0.range, in: body)!]) }
         for w in Set(words.map { $0.lowercased() }).sorted() { if let fix = typos[w] { notes.append(KNote(level: "fix", text: "“\(w)” → “\(fix)”.")) } }
         if let r = body.range(of: #"(?i)\b(\p{L}{2,})\s+\1\b"#, options: .regularExpression) { notes.append(KNote(level: "fix", text: "Doubled word: “\(body[r])”.")) }
-        if body.range(of: #" [,.!?;:](\s|$)"#, options: .regularExpression) != nil { notes.append(KNote(level: "fix", text: "There is a space before a punctuation mark.")) }
+        // A stand-in word, not a space: removing "#tag" in "#tag!" must not leave a gap before the "!".
+        let marked = t.replacingOccurrences(of: #"https?://\S+|[#@][\p{L}\p{N}_.]+"#, with: "x", options: .regularExpression)
+        if marked.range(of: #" [,.!?;:](\s|$)"#, options: .regularExpression) != nil { notes.append(KNote(level: "fix", text: "There is a space before a punctuation mark.")) }
         if t.replacingOccurrences(of: "\n", with: "").contains("  ") { notes.append(KNote(level: "consider", text: "Double spaces found.")) }
         if body.range(of: #"[!?]{3,}"#, options: .regularExpression) != nil { notes.append(KNote(level: "consider", text: "Stacked punctuation (“!!!”, “???”) can read as shouting.")) }
         if body.range(of: #",[^\s\d]"#, options: .regularExpression) != nil { notes.append(KNote(level: "consider", text: "A comma is missing a space after it.")) }
