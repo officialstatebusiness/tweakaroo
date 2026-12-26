@@ -165,6 +165,7 @@ final class KristalParsingTests: XCTestCase {
         XCTAssertEqual(top.sort?.key, "traction")
         XCTAssertEqual(top.sort?.desc, true)
         XCTAssertEqual(KAsk.parse("most liked videos", now: now).sort?.key, "likes")
+        XCTAssertEqual(KAsk.parse("most engaging clips", now: now).sort?.key, "engagement")
         let who = KAsk.parse("women aged 18-24 in canada", now: now)
         XCTAssertEqual(who.audience.map(\.dim), ["age", "gender", "country"])
         XCTAssertEqual(who.audience.map(\.bucket), ["18\u{2013}24", "female", "CA"])
