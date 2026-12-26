@@ -41,12 +41,21 @@ jobs:
       - name: Self-test and pictures
         run: |
           BIN="$(swift build -c release --scratch-path .build --show-bin-path)/Tweakaroo"
+          # Each mode gets five minutes and its own log section. `script` gives it a terminal, so its
+          # output isn't lost in a buffer if the time limit stops it.
+          check() {
+            echo "::group::Tweakaroo $*"
+            script -q /dev/null perl -e 'alarm shift; exec @ARGV' 300 "$BIN" "$@"
+            local status=$?
+            echo "::endgroup::"
+            [ $status -eq 0 ] || { echo "::error::Tweakaroo $* exited with $status"; return $status; }
+          }
           mkdir -p pictures
-          "$BIN" --selftest
-          "$BIN" --kristal-test
-          "$BIN" --snapshot pictures/panel
-          "$BIN" --render-fx pictures/fx
-          "$BIN" --kristal-show pictures/kristal
+          check --selftest
+          check --kristal-test
+          check --snapshot "$PWD/pictures/panel"
+          check --render-fx "$PWD/pictures/fx"
+          check --kristal-show "$PWD/pictures/kristal"
           find pictures -type f | sort
 
       - name: Upload the pictures

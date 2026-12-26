@@ -3,37 +3,31 @@
 [![CI](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-lightgrey.svg)
-![Windows 10/11 (untested)](https://img.shields.io/badge/Windows-10%2F11%20(untested)-lightgrey.svg)
-![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange.svg)
-![C# / .NET 9](https://img.shields.io/badge/C%23-.NET%209-purple.svg)
+![Windows 10/11: untested](https://img.shields.io/badge/Windows-10%2F11%20untested-lightgrey.svg)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-yellow.svg)
 
-Tweakaroo changes how your computer looks and adds a few tools on top: one-click themes, pointer and
-screen-edge effects, animated desktops, desktop widgets, a stash for loose files, a camera-and-chat
-studio, a screen recorder, a small video editor and a dashboard for your own social accounts. It does
-all of it with overlay windows and your own user settings, never by patching the system, and it can
-put everything back with one click. The Mac app is one Swift package with no outside libraries; the
-Windows app is a C#/WPF port. It is a personal project in an early (alpha) state. The Mac version is
-the one that gets used and tested. The Windows version builds and passes its checks in CI, but **it has
-never been run on a real PC**.
+**Make your desktop yours: one-click themes, live effects, widgets and a streaming studio, with a single
+switch that puts everything back.**
 
-Tweakaroo is made for adults. It is intended for people 18 and older and is not directed at children.
+Tweakaroo is a desktop customizer for the Mac (Swift, no outside libraries) with a Windows port
+(C#, WPF). Everything it draws lives in overlay windows, and the only things it changes are your own
+user settings, which it records first so it can restore them. It is an alpha and a personal project.
 
-You must be at least 18 years old to use the App. By using it, you confirm that you are.
+<!-- SCREENSHOTS -->
 
-The first time the app opens it shows these sentences with a box to tick, "I am 18 or older". Nothing
-in the app starts before the box is ticked.
+## Try it
 
-## Screenshots
+Download the latest build from [Releases](https://github.com/officialstatebusiness/tweakaroo/releases).
+Every CI run also keeps both builds for 14 days under its **Artifacts**.
 
-> **Placeholders.** These need the real Mac screen and have not been taken yet. The exact list of shots
-> is in [`docs/screenshots/README.md`](docs/screenshots/README.md).
+- **Mac:** unzip `Tweakaroo-mac.zip` and open `Tweakaroo.app`. It isn't notarized, so the first time
+  macOS blocks it: open **System Settings › Privacy & Security** and click **Open Anyway**.
+- **Windows:** run `Tweakaroo-windows-x64.exe`. It is unsigned, so Windows warns first: click
+  **More info › Run anyway**. The Windows version has never been run on a real PC, so expect problems.
 
-| | |
-|---|---|
-| *Screenshot to come: the Themes page* (`docs/screenshots/panel-themes.png`) | *Screenshot to come: a themed desktop* (`docs/screenshots/desktop-theme.png`) |
-| *Screenshot to come: widgets, characters and a stash* (`docs/screenshots/widgets.png`) | *Screenshot to come: Studio* (`docs/screenshots/studio.png`) |
-| *Screenshot to come: the Lumina editor* (`docs/screenshots/lumina.png`) | *Screenshot to come: Kristal Command with sample data* (`docs/screenshots/kristal-overview.png`) |
+**The way out:** Control + Option + Command + 0 turns every effect off and on again (Ctrl + Alt + T on
+Windows), Esc closes any overlay, and the System page's **Restore my Mac** puts back every system
+setting Tweakaroo has changed.
 
 ## Features
 
@@ -42,90 +36,72 @@ in the app starts before the box is ticked.
 - **Themes:** 28 one-click looks (27 plus the stock look), with your own colours, an accent colour, dark
   mode and a wallpaper drawn to match.
 - **Skins:** 9 styles that restyle widgets, the taskbar, window frames and the chat overlay together.
-- **Pointer effects:** 5 trails and 4 click effects.
-- **Screen effects:** 4 glowing screen-edge styles, an "infinity mirror", a border that follows the
-  front window, a tinted menu bar, a glow under the Dock, tint, scanlines and vignette.
-- **Desktop:** 15 animated backgrounds, a still wallpaper and 6 taskbar styles.
+- **Pointer:** 5 trails and 4 click effects.
+- **Screen:** 4 glowing screen-edge styles, an "infinity mirror", a border that follows the front
+  window, a tinted menu bar, a glow under the Dock, tint, scanlines and vignette.
+- **Desktop:** 15 backgrounds (13 of them animated), a still wallpaper and 6 taskbar styles.
 - **App animations:** 4 launch effects, a name tag when you switch apps, and 6 startup screens.
 
 **On the desktop**
 
-- **Widgets:** 41 kinds in 5 sizes: clocks, system meters, notes, a to-do list, habits, a calculator,
+- **Widgets:** 40 kinds in 5 sizes: clocks, system meters, notes, a to-do list, habits, a calculator,
   pictures, web and video, clipboard history, a screenshot shelf and more.
-- **Characters:** 8 small dancers with 8 dances, or a party mix that changes move every
-  four beats.
-- **Stash:** a folder drawn as one of 6 objects; drop files on it and they move in. "Tidy now" groups the
-  files on your desktop into stashes.
+- **Characters:** 8 small dancers with 8 dances, or a party mix that changes move every four beats.
+- **Stash:** a folder drawn as one of 6 objects. Drop files on it and they move in; it never overwrites
+  a file. "Tidy now" groups the files on your desktop into stashes.
 - **Takeover:** hides the Dock, the menu bar and the desktop icons, adds Tweakaroo's own taskbar, and
   gives them all back when you turn it off.
 
 **Tools**
 
 - **Studio:** your camera on screen with shapes, backgrounds and 14 distortions; a read-only live chat
-  overlay; 5 templates and saved layouts; a screen tile; 3 full-screen scenes ("Be right back" and
-  others); a stream frame. Studio lays out the screen; it does not send video anywhere itself.
+  overlay; 5 templates and saved layouts; a screen tile; 3 full-screen scenes such as "Be right back";
+  a stream frame. Studio lays out the screen for streaming software; it doesn't send video itself.
 - **Screen recorder:** system sound and microphone, up to the screen's own resolution, 30 or 60 frames
-  a second, two video formats. Recordings go to `Movies/Tweakaroo Recordings`.
+  a second, H.264 or HEVC. Recordings go to `Movies/Tweakaroo Recordings`.
 - **Lumina:** a small multi-lane video editor with split, trim, slip and ripple delete, 14 distortions,
   editing proxies for big files, and 5 export presets up to 4K.
-- **Kristal Command:** a dashboard for your own social media accounts in 8 sections (overview, content,
-  insights, planner, inbox, audience, accounts, sync and import). It reads a video site, a short-video
-  app and a photo app through their official APIs with your own keys, and imports files for everything
-  else. It reminds you to post but never posts for you.
+- **Kristal Command:** a dashboard for your own social media accounts, in 8 sections: Overview, Content,
+  Insights, Planner, Inbox, Audience, Accounts, and Sync & import. It reads a video site, a short-video
+  app and a photo app through their official APIs with your own keys, and imports export files for
+  everything else. It reminds you to post but never posts for you.
 - **Graphics:** quality presets, frame-rate and resolution caps, a game guard that pauses effects while
   a full-screen app or game is in front, and a battery saver.
 - **Mac settings:** 41 switches for hidden system preferences (Dock, Finder, windows and motion,
   screenshots), Dock spacers and start at login.
 - **Quick panel** from the menu bar icon, and **settings search** with Command + F.
 
-**A way out is always there.** Control + Option + Command + 0 turns every effect off (and back on), Esc
-closes any overlay, and the System page has "Restore my Mac", which puts back every system setting
-Tweakaroo has changed. On Windows the global switch is Ctrl + Alt + T.
+## Who it's for
 
-The voice changer from the personal version is not part of this copy.
+Tweakaroo is made for adults. It is intended for people 18 and older and is not directed at children.
 
-## Build
+You must be at least 18 years old to use the App. By using it, you confirm that you are.
+
+The first time the app opens it shows these sentences with a box to tick, "I am 18 or older". Nothing
+in the app starts before the box is ticked.
+
+## Build from source
 
 ### Mac
 
-You need a Mac with macOS 14 or later and Xcode or Apple's Command Line Tools. Nothing else: the Mac
-app uses only what comes with macOS, and the build downloads nothing.
+You need macOS 14 or later and Xcode or Apple's Command Line Tools. Nothing else: the app uses only
+what comes with macOS, and the build downloads nothing.
 
 ```bash
-./build.sh
+./build.sh          # builds build/Tweakaroo.app (signed ad hoc for this Mac)
+./build.sh run      # builds and opens it
+swift test          # unit tests
+./build.sh check    # the app's own checks: every effect, every page, no window, no settings changed
 ```
 
-The app appears at `build/Tweakaroo.app`. `./build.sh run` builds and opens it.
-
-Run the unit tests:
-
-```bash
-swift test
-```
-
-Run the app's own checks with no window and no settings changed:
-
-```bash
-./build.sh check
-```
-
-That builds the release binary, runs `--selftest` (every effect in invisible windows), and writes a
-picture of every effect and every panel page to a temporary folder.
-
-Good to know:
-
-- The app is signed for your own Mac only (ad hoc) and is not notarized. To sign with a code-signing
-  certificate from your own keychain instead, so macOS keeps the camera and microphone permissions
-  between rebuilds, name it: `TWEAKAROO_SIGN_ID="Your Certificate Name" ./build.sh`.
+- To sign with a code-signing certificate from your own keychain, so macOS keeps the camera and
+  microphone permissions between rebuilds: `TWEAKAROO_SIGN_ID="Your Certificate Name" ./build.sh`.
 - Some toolchains put a library search path inside your home folder into what they build. The script
-  takes it out of the app, so the built app does not carry your user name.
+  takes it out, so the built app does not carry your user name.
 
 ### Windows
 
-**Never tested on a real PC.** CI builds it and runs its tests on a Windows runner, but nobody has run
-the app on Windows yet, so expect problems.
-
-On Windows, with the .NET 9 SDK installed:
+With the .NET 9 SDK, on Windows or any other system:
 
 ```bash
 dotnet publish Windows/src/Tweakaroo.csproj -c Release -o Windows/publish
@@ -133,119 +109,105 @@ dotnet test Windows/tests/Tweakaroo.Tests -c Release
 dotnet run --project Windows/kristal-tests -c Release
 ```
 
-The result is `Windows/publish/Tweakaroo.exe`, one self-contained 64-bit file. The tests and the
-Kristal engine checks run on any system with the .NET 9 SDK.
-
-To cross-build it on a Mac instead:
-
-```bash
-cd Windows
-./build.sh
-```
-
-The first run downloads the .NET 9 SDK into `Windows/tools` (about 600 MB) and the packages the app
-needs. `./build.sh kit` also lays out a folder to carry to a PC, with the read-me and `BUILD.bat` from
-`Windows/kit`.
+The result is `Windows/publish/Tweakaroo.exe`, one self-contained 64-bit file. The unit tests and the
+Kristal engine checks run on any system. On a Mac, `Windows/build.sh` does the same build and downloads
+the SDK into `Windows/tools` first if you don't have it; `Windows/build.sh kit` also lays out a folder
+to carry to a PC.
 
 ### Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request:
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main` (Markdown-only
+changes skip it):
 
-| Job | Runner | What it does |
+| Job | Runner | Steps |
 |---|---|---|
-| Mac (Swift) | macOS | `./build.sh` (ad hoc, no signing certificate), then `swift test`. Uploads the `.app`. |
-| Windows (C#) | Windows | `dotnet publish` of the exe, the unit tests, and the Kristal engine checks. Uploads the `.exe`. |
+| Mac (Swift) | macOS | `./build.sh`, `swift test`, the app's self-test and Kristal checks, pictures of every page and effect; uploads the zipped app and the pictures |
+| Windows (C#) | Windows | `dotnet publish`, the Kristal engine checks, `dotnet test`; uploads the exe |
 
-The unit tests cover the logic that can be checked without a screen: reading saved settings (and
-falling back to defaults when a file is missing or broken), theme and colour maths, file-safety rules,
-and the Kristal parsers.
+[`release.yml`](.github/workflows/release.yml) builds both apps and publishes a pre-release with
+checksums when a `v*` tag is pushed.
+
+The unit tests cover what can be checked without a screen, and each bug they found has a regression
+test: reading saved settings (a missing, unreadable or unknown value costs only that one setting, never
+the whole file or the widget layout), theme and colour maths, file safety (the stash never overwrites,
+a damaged key vault opens empty, importing the same file twice changes nothing) and the Kristal parsers
+(impossible dates are rejected, not rolled over or thrown).
 
 ## Architecture
 
 ```
-Sources/Tweakaroo/            Mac app (Swift, one executable target)
-  App.swift                   entry point; picks a mode from command-line flags
-  Model.swift                 settings models, themes, colour maths
-  Engine.swift, Effects.swift overlay windows and Core Animation effects
-  Skins.swift, Shell.swift    skins, animated desktops, taskbar
-  Widgets*.swift, Chibi.swift widgets, stash, characters
-  Takeover.swift, SystemTweaks.swift   hide and restore system pieces; preference switches
-  Studio.swift, Templates.swift, ScreenTile.swift   camera, chat, scenes, recorder
-  Panel.swift, QuickPanel.swift, Search.swift       the settings window and menu bar panel
-  Lumina/                     video editor: model, desk (state, undo), media, render, UI
-  Kristal/                    social dashboard: core logic (K*.swift) and views (KUI*.swift)
-Tests/TweakarooTests/         Mac unit tests
-Windows/src/                  Windows app (C#, WPF, .NET 9)
-  Kristal/Core/               portable dashboard engine (no WPF)
-  Kristal/UI/                 its WPF windows
-Windows/tests/                Windows unit tests (xUnit)
-Windows/kristal-tests/        console runner for the Kristal engine checks
+Sources/Tweakaroo/              Mac app: one Swift executable, no outside libraries
+  App.swift                     entry point; picks a mode from command-line flags
+  Model.swift                   settings, themes, colour maths
+  Engine.swift, Effects.swift   overlay windows and the effects drawn in them
+  Skins.swift, Shell.swift      skins, animated desktops, taskbar
+  Widgets*.swift, Chibi.swift   widgets, stash, characters
+  Takeover.swift                hides and restores the Dock, menu bar and desktop icons
+  SystemTweaks.swift            the system preference switches and "Restore my Mac"
+  Studio.swift, Templates.swift, ScreenTile.swift    camera, chat, scenes, recorder
+  Panel.swift, QuickPanel.swift, Search.swift        the settings window and menu bar panel
+  Lumina/                       video editor: model, desk (state, undo), media, render, UI
+  Kristal/                      social dashboard: engine (K*.swift) and views (KUI*.swift)
+Tests/TweakarooTests/           Mac unit tests (XCTest)
+Windows/src/                    Windows app (C#, WPF, .NET 9)
+  Kristal/Core/                 the dashboard engine, with no UI code
+  Kristal/UI/                   its windows
+Windows/tests/                  Windows unit tests (xUnit; run on any system)
+Windows/kristal-tests/          console runner for the Kristal engine checks
+Windows/kit/                    read-me and build file for the folder carried to a PC
+docs/screenshots/               screenshots, and the list of shots to take
+ASSETS.md                       every outside sound, picture, font and library, with its licence
 ```
 
 **One process, many overlay windows.** Every effect is a borderless, click-through window above or
-below your other windows, one per display. Effects are Core Animation layers and particle emitters
-drawn in code: there are no image, sound or font files in the repository. Overlays pause when they are
-covered or the screen sleeps, and the graphics page caps their frame rate and resolution.
+below your other windows, one per display. Effects are animation layers and particle emitters drawn in
+code: the repository has no sound, font or image files apart from the Windows app icon. Overlays pause
+when they are covered or the screen sleeps, and the Graphics page caps their frame rate and
+resolution.
 
-**Settings are plain JSON.** On the Mac each area (effects, widgets, studio, and the originals of any
-system setting Tweakaroo changed) is a JSON blob in the app's own preferences. On Windows the same
-areas are JSON files in `%APPDATA%\Tweakaroo`, written to a temporary file first and then moved into
-place. Decoding tolerates missing fields, so an older settings file still opens.
+**Settings are plain JSON, read field by field.** On the Mac each area (effects, widgets, studio, and
+the originals of any system setting Tweakaroo changed) is a JSON value in the app's own preferences.
+On Windows the same areas are JSON files in `%APPDATA%\Tweakaroo`, written to a temporary file and then
+moved into place. A value that is missing, unreadable or from a newer version falls back to its default
+on its own, so older and newer settings files still open.
 
 **Changes are reversible by design.** Tweakaroo only touches per-user settings. The first time it
-changes one it records the original value; "Restore my Mac" writes every original back, removes Dock
+changes one, it records the original value; "Restore my Mac" writes every original back, removes Dock
 spacers and restores the wallpaper. It never needs administrator rights.
 
-**Kristal keeps logic and screens apart.** The engine (storage on the system's built-in SQLite, sync,
-connectors, insights, planner, import, vault) has no UI code, which is why the Windows engine checks
-run as a plain console program. Account secrets are sealed with AES-GCM; the key lives in the Mac
-keychain (this device only) or behind the Windows user data-protection API. Sign-in goes through your
-browser with PKCE and a loopback port.
+**Kristal keeps logic and screens apart.** The engine (storage on the system's built-in database
+library, sync, connectors, insights, planner, import, key vault) has no UI code, which is why the
+Windows engine checks run as a plain console program. Account keys are sealed with AES-GCM. The sealing
+key stays in the system's protected key storage: on the Mac it never leaves this device, and on
+Windows it is protected by your user account. Sign-in goes through your browser with PKCE and a
+loopback address.
 
-**Check modes.** The Mac binary takes flags that run it without touching your settings, for tests and
+**Check modes.** The Mac binary takes flags that run it with throwaway settings, for tests and
 pictures: `--selftest`, `--snapshot DIR`, `--render-fx DIR`, `--kristal-test`, `--kristal-show DIR`,
-`--lumina-test DIR`, `--escape-test`, `--widget-test`, `--measure` and others (see `App.swift`). Each
-uses throwaway settings and a temporary Kristal folder.
+`--lumina-test DIR`, `--escape-test`, `--widget-test`, `--measure` and others (see `App.swift`).
 
 ## Limits
 
 - **Alpha.** Expect rough edges.
-- **Windows has never been run on a real PC.** CI proves it compiles and that its logic tests pass, not
+- **Windows has never been run on a real PC.** CI proves it builds and that its logic tests pass, not
   that the app works.
-- **Not notarized or signed for distribution.** The Mac build is signed ad hoc for your own Mac; the
-  Windows exe is unsigned, so both systems will warn before the first launch.
+- **Not notarized or signed for distribution.** The Mac build is signed ad hoc and the Windows exe is
+  unsigned, so both systems warn before the first launch.
 - **Needs macOS 14 or later**, or 64-bit Windows 10 or 11.
-- **Windows has less.** No Lumina editor, no Mac-settings pages, no built-in recorder (it switches on
-  the system's own), no camera backgrounds or distortions. It has a "Windows look" page instead.
+- **Windows has less:** 8 skins instead of 9, no Lumina editor, no Mac-settings pages, no recorder of
+  its own (it switches on the system's), and no camera backgrounds or distortions. It has a "Windows
+  look" page instead.
 - **Some Mac settings may be ignored** by newer versions of macOS (a few Dock and preview timings).
 - **The taskbar is on the main display only.**
-- **No direct streaming.** Studio lays out the screen for streaming software; it doesn't send video.
+- **No direct streaming.** Studio lays out the screen; streaming software sends the video.
 - **The Studio chat key is not in protected storage.** Kristal's account keys are sealed, but the
   optional key for the live chat overlay is kept in ordinary settings.
 - **Kristal sign-ins expire:** test-mode sign-ins for the video site last 7 days and others 60 or 180
-  days; suggestions need at least 8 scored posts; reminders need the built `.app`.
-- **Screenshots in this README are placeholders** until they are taken on a real Mac.
-
-## What is in this folder
-
-| Folder or file | What it is |
-|---|---|
-| `Sources/` | The Mac app (Swift). |
-| `Tests/` | Mac unit tests. |
-| `Package.swift`, `build.sh` | Build the Mac app. |
-| `Windows/src/` | The Windows app (C#, WPF). Never tested on a real PC. |
-| `Windows/tests/` | Windows unit tests. |
-| `Windows/kristal-tests/` | Runs the Windows Kristal engine checks. |
-| `Windows/build.sh` | Cross-builds the Windows app on a Mac. |
-| `Windows/kit/` | The read-me and the build file that go into the packaged Windows folder. |
-| `.github/workflows/` | CI for both apps. |
-| `docs/screenshots/` | Where the screenshots go, and the list of shots to take. |
-| `ASSETS.md` | Every sound, picture, font and code library, with its source and licence. |
-
-Not in this folder: anything already built, build tools, keys, tokens, saved settings and personal
-data. Kristal asks you for your own keys when you connect an account and keeps them in your system's
-protected storage.
+  days. Suggestions need at least 8 scored posts, and reminders need the built `.app`.
+- **An unknown widget is dropped.** A widget kind from a newer version is skipped on the Mac and becomes
+  a clock on Windows, rather than costing the whole layout.
 
 ## Licence
 
-MIT licence: see the LICENSE file. What comes from outside this project is listed in `ASSETS.md`.
+MIT licence: see [LICENSE](LICENSE). What comes from outside this project is listed in
+[ASSETS.md](ASSETS.md).
