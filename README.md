@@ -17,17 +17,21 @@ user settings, which it records first so it can restore them. It is an alpha and
 
 ## Try it
 
-Download the latest build from [Releases](https://github.com/officialstatebusiness/tweakaroo/releases).
-Every CI run also keeps both builds for 14 days under its **Artifacts**.
+Ready-made builds go on the [Releases](https://github.com/officialstatebusiness/tweakaroo/releases)
+page each time a version is tagged; until the first one, [build from source](#build-from-source) (one
+command on a Mac). If you are signed in to GitHub, every [CI run](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml)
+also keeps both builds for 14 days under **Artifacts**.
 
-- **Mac:** unzip `Tweakaroo-mac.zip` and open `Tweakaroo.app`. It isn't notarized, so the first time
-  macOS blocks it: open **System Settings › Privacy & Security** and click **Open Anyway**.
-- **Windows:** run `Tweakaroo-windows-x64.exe`. It is unsigned, so Windows warns first: click
-  **More info › Run anyway**. The Windows version has never been run on a real PC, so expect problems.
+- **Mac:** unzip `Tweakaroo-mac.zip` and open `Tweakaroo.app` (a CI artifact is a zip around that zip).
+  It isn't notarized, so the first time macOS blocks it: open **System Settings › Privacy & Security**
+  and click **Open Anyway**.
+- **Windows:** run `Tweakaroo-windows-x64.exe` (`Tweakaroo.exe` in a CI artifact). It is unsigned, so
+  Windows warns first: click **More info › Run anyway**. The Windows version has never been run on a
+  real PC, so expect problems.
 
 **The way out:** Control + Option + Command + 0 turns every effect off and on again (Ctrl + Alt + T on
-Windows), Esc closes any overlay, and the System page's **Restore my Mac** puts back every system
-setting Tweakaroo has changed.
+Windows), Esc closes any overlay, and **Restore my Mac** (**Restore everything** on Windows) puts back
+every system setting Tweakaroo has changed.
 
 ## Features
 
@@ -70,15 +74,6 @@ setting Tweakaroo has changed.
 - **Mac settings:** 41 switches for hidden system preferences (Dock, Finder, windows and motion,
   screenshots), Dock spacers and start at login.
 - **Quick panel** from the menu bar icon, and **settings search** with Command + F.
-
-## Who it's for
-
-Tweakaroo is made for adults. It is intended for people 18 and older and is not directed at children.
-
-You must be at least 18 years old to use the App. By using it, you confirm that you are.
-
-The first time the app opens it shows these sentences with a box to tick, "I am 18 or older". Nothing
-in the app starts before the box is ticked.
 
 ## Build from source
 
@@ -165,11 +160,12 @@ code: the repository has no sound, font or image files apart from the Windows ap
 when they are covered or the screen sleeps, and the Graphics page caps their frame rate and
 resolution.
 
-**Settings are plain JSON, read field by field.** On the Mac each area (effects, widgets, studio, and
-the originals of any system setting Tweakaroo changed) is a JSON value in the app's own preferences.
-On Windows the same areas are JSON files in `%APPDATA%\Tweakaroo`, written to a temporary file and then
-moved into place. A value that is missing, unreadable or from a newer version falls back to its default
-on its own, so older and newer settings files still open.
+**Settings are plain JSON, read field by field.** On the Mac each area (effects, widgets, studio, stream
+layouts) is a JSON value in the app's own preferences; the originals of changed system settings are a
+property list beside them. On Windows the areas are JSON files in `%APPDATA%\Tweakaroo`, written to a
+temporary file and then moved into place. A value that is missing, unreadable or from a newer version
+falls back to its default on its own, and one unreadable widget or saved layout is skipped, so older
+and newer settings files still open.
 
 **Changes are reversible by design.** Tweakaroo only touches per-user settings. The first time it
 changes one, it records the original value; "Restore my Mac" writes every original back, removes Dock
@@ -204,8 +200,19 @@ pictures: `--selftest`, `--snapshot DIR`, `--render-fx DIR`, `--kristal-test`, `
   optional key for the live chat overlay is kept in ordinary settings.
 - **Kristal sign-ins expire:** test-mode sign-ins for the video site last 7 days and others 60 or 180
   days. Suggestions need at least 8 scored posts, and reminders need the built `.app`.
-- **An unknown widget is dropped.** A widget kind from a newer version is skipped on the Mac and becomes
-  a clock on Windows, rather than costing the whole layout.
+- **An unknown widget is dropped.** A widget kind from a newer version is skipped rather than costing
+  the whole layout, and the next save leaves it out.
+
+## Age requirement
+
+The app asks for this before anything starts, so the README says it word for word:
+
+Tweakaroo is made for adults. It is intended for people 18 and older and is not directed at children.
+
+You must be at least 18 years old to use the App. By using it, you confirm that you are.
+
+The first time the app opens it shows these sentences with a box to tick, "I am 18 or older". Nothing
+in the app starts before the box is ticked.
 
 ## Licence
 

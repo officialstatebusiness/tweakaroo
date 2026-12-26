@@ -41,12 +41,12 @@ jobs:
       - name: Self-test and pictures
         run: |
           BIN="$(swift build -c release --scratch-path .build --show-bin-path)/Tweakaroo"
-          # Each mode gets five minutes and its own log section. `script` gives it a terminal, so its
+          # Each mode gets fifteen minutes (drawing every effect takes about five) and its own log section. `script` gives it a terminal, so its
           # output isn't lost in a buffer if the time limit stops it.
           check() {
             echo "::group::Tweakaroo $*"
-            script -q /dev/null perl -e 'alarm shift; exec @ARGV' 300 "$BIN" "$@"
-            local status=$?
+            local status=0
+            script -q /dev/null perl -e 'alarm shift; exec @ARGV' 900 "$BIN" "$@" || status=$?
             echo "::endgroup::"
             [ $status -eq 0 ] || { echo "::error::Tweakaroo $* exited with $status"; return $status; }
           }
@@ -57,6 +57,13 @@ jobs:
           check --render-fx "$PWD/pictures/fx"
           check --kristal-show "$PWD/pictures/kristal"
           find pictures -type f | sort
+
+      - name: TEMPORARY print chosen pictures into the log
+        run: |
+          for f in panel/panel-Themes.png panel/panel-Widgets.png panel/panel-Studio.png panel/quick-panel.png fx/widgets2-neon.png fx/wall-synthgrid.png fx/scene-neon.png fx/edge-mirror-chase.png fx/chibis.png kristal/1-overview.png; do
+            sips -Z 1600 "pictures/$f" --out /tmp/pic.png >/dev/null
+            echo "PICTURE-BEGIN $f"; base64 -b 76 -i /tmp/pic.png; echo "PICTURE-END $f"
+          done
 
       - name: Upload the pictures
         if: always()
