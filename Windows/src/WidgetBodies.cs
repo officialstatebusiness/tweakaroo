@@ -809,9 +809,7 @@ namespace Tweakaroo
                 {
                     try
                     {
-                        var dest = System.IO.Path.Combine(it.Path, System.IO.Path.GetFileName(f));
-                        if (System.IO.File.Exists(dest) || Directory.Exists(dest) || System.IO.Path.GetFullPath(f).TrimEnd('\\') == System.IO.Path.GetFullPath(it.Path).TrimEnd('\\')) continue;
-                        if (Directory.Exists(f)) Directory.Move(f, dest); else System.IO.File.Move(f, dest);
+                        StashRules.MoveIn(f, it.Path);
                     }
                     catch (Exception ex) { MessageBox.Show("Couldn't move " + System.IO.Path.GetFileName(f) + ": " + ex.Message, "Stash"); }
                 }

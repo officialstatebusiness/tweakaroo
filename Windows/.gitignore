@@ -4,3 +4,5 @@ src/bin/
 src/obj/
 kristal-tests/bin/
 kristal-tests/obj/
+tests/Tweakaroo.Tests/bin/
+tests/Tweakaroo.Tests/obj/

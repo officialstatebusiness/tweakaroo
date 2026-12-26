@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unit tests for the WPF-free logic. The source files are linked rather than the app referenced,
+       so the tests run on any system. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <NoWarn>CA1416;CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Model.cs" Link="App/Model.cs" />
+    <Compile Include="../../src/ColourMath.cs" Link="App/ColourMath.cs" />
+    <Compile Include="../../src/StashRules.cs" Link="App/StashRules.cs" />
+    <Compile Include="../../src/Kristal/Core/**/*.cs" Link="App/Kristal/%(Filename).cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

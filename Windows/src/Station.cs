@@ -36,7 +36,11 @@ namespace Tweakaroo
             _ => "The dark look from before, in your theme's colours.",
         };
 
-        public static Color Hex(uint v, double alpha = 1) => Color.FromArgb((byte)Math.Round(alpha * 255), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
+        public static Color Hex(uint v, double alpha = 1)
+        {
+            var (r, g, b) = ColourMath.Unpack(v);
+            return Color.FromArgb((byte)Math.Round(alpha * 255), r, g, b);
+        }
         public static string Web(Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
         static Color Pick(Color station, Color night, Color classic) => Mode switch { AppLook.Station => station, AppLook.Night => night, _ => classic };
         static Color ThemeColour => AppState.Fx.ColorA.C();
