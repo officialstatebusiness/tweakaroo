@@ -104,7 +104,8 @@ namespace Tweakaroo.Kristal
             else if (Regex.IsMatch(body, @"^[0-9]{1,3}([.,][0-9]{3})+$")) v = double.Parse(new string(body.Where(char.IsDigit).ToArray()), CultureInfo.InvariantCulture);
             else if (!double.TryParse(body.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return null;
             double mult = suf == "k" ? 1e3 : suf == "m" ? 1e6 : suf == "b" ? 1e9 : 1;
-            return (long)Math.Round(v * mult, MidpointRounding.AwayFromZero);
+            double n = Math.Round(v * mult, MidpointRounding.AwayFromZero);
+            return n < 9e18 ? (long)n : null;   // too large to hold: left out, not wrapped round to a wrong number
         }
 
         public static double? Share(string raw)
@@ -118,8 +119,11 @@ namespace Tweakaroo.Kristal
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             string s = raw.Trim();
-            if (Regex.IsMatch(s, @"^[0-9]+(:[0-9]{1,2}){1,2}$")) return s.Split(':').Aggregate(0.0, (acc, p) => acc * 60 + double.Parse(p, CultureInfo.InvariantCulture));
-            return double.TryParse(s.TrimEnd('s', 'S'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+            double? seconds = Regex.IsMatch(s, @"^[0-9]+(:[0-9]{1,2}){1,2}$")
+                ? s.Split(':').Aggregate(0.0, (acc, p) => acc * 60 + double.Parse(p, CultureInfo.InvariantCulture))
+                : double.TryParse(s.TrimEnd('s', 'S'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+            // "NaN" and "Infinity" parse too; a duration must be an ordinary number of seconds.
+            return seconds is >= 0 and < 1e9 ? seconds : null;
         }
 
         public static string Date(string raw)
