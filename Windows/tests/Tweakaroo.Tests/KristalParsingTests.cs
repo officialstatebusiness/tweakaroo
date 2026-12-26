@@ -34,6 +34,21 @@ namespace Tweakaroo.Tests
         [InlineData("1/2/2026 25:00")]
         public void ImpossibleDatesAreSkippedNotThrown(string raw) => Assert.Null(KTabular.Date(raw));
 
+        // Other scripts have digits too. They read as "nothing here", never as a crash mid-import.
+        [Theory]
+        [InlineData("١/٢/٢٠٢٦")]
+        [InlineData("1/2/2026 ٣:04")]
+        [InlineData("١٧٦٧٣٢٣٠٤٥")]
+        [InlineData("١٧٦٧٣٢٣٠٤٥٠٠٠")]
+        public void DatesInOtherDigitsAreSkippedNotThrown(string raw) => Assert.Null(KTabular.Date(raw));
+
+        [Fact]
+        public void CountsAndDurationsInOtherDigitsAreSkippedNotThrown()
+        {
+            Assert.Null(KTabular.Count("١,٠٠٠"));
+            Assert.Null(KTabular.Duration("١:٠٢"));
+        }
+
         [Theory]
         [InlineData("1,234", 1234L)]
         [InlineData("12.5K", 12500L)]
@@ -149,6 +164,19 @@ namespace Tweakaroo.Tests
         [InlineData("most commented", "comments")]
         [InlineData("most engaging", "engagement")]
         public void QuerySortsByTheNamedMetric(string text, string key) => Assert.Equal((key, true), KAsk.Parse(text, Now).Sort);
+
+        /// Regression: \d matched other scripts' digits, and double.Parse or int.Parse then threw
+        /// while the user was typing a question. A number too big for int threw as well.
+        [Theory]
+        [InlineData("clips from the last \u0665 days")]
+        [InlineData("top \u0663")]
+        [InlineData("worst 99999999999999999999")]
+        public void QueryWithUnreadableNumbersDoesNotThrow(string text)
+        {
+            var q = KAsk.Parse(text, Now);
+            Assert.Null(q.Since);
+            Assert.Null(q.Limit);
+        }
 
         [Fact]
         public void QueryReportsWordsItDidNotUnderstand() =>

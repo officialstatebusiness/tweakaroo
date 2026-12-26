@@ -344,7 +344,7 @@ namespace Tweakaroo
             try
             {
                 var p = Path.Combine(Dir, name);
-                if (File.Exists(p)) return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json) ?? new T();
+                if (File.Exists(p)) return TolerantJson.Read<T>(File.ReadAllText(p), Json) ?? new T();
             }
             catch { }
             return new T();
