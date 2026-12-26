@@ -113,7 +113,13 @@ enum KTabular {
             if ap == "am" && hour == 12 { hour = 0 }
             var c = DateComponents(); c.year = year; c.month = Int(g(1)!); c.day = Int(g(2)!); c.hour = hour; c.minute = Int(g(5) ?? "0"); c.second = Int(g(6) ?? "0")
             var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
-            return cal.date(from: c).map { KT.iso($0) }
+            // The calendar is lenient: month 25 or 30 February would roll over into a real but wrong
+            // date. A date that cannot exist is rejected instead, so that row is skipped.
+            guard let d = cal.date(from: c) else { return nil }
+            let back = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: d)
+            guard back.year == c.year, back.month == c.month, back.day == c.day,
+                  back.hour == c.hour, back.minute == c.minute, back.second == c.second else { return nil }
+            return KT.iso(d)
         }
         if let d = KT.parse(s) { return KT.iso(d) }
         for f in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd", "MMM d, yyyy", "d MMM yyyy", "EEE MMM dd HH:mm:ss Z yyyy"] {
