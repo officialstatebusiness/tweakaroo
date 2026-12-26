@@ -27,7 +27,6 @@ namespace Tweakaroo.Tests
         [InlineData("not json {{{")]
         [InlineData("null")]
         [InlineData("[1,2,3]")]
-        [InlineData("{\"Skin\":\"NoSuchSkin\"}")]
         public void UnreadableFileGivesDefaults(string content)
         {
             temp.Write("fx.json", content);
@@ -46,6 +45,62 @@ namespace Tweakaroo.Tests
             Assert.Equal(1, fx.Trail.Size);
             Assert.True(fx.Apps.BootSplash);
         }
+
+        [Fact]
+        public void NullSectionsGiveDefaults()
+        {
+            temp.Write("fx.json", """
+                { "Theme": null, "Trail": null, "Click": null, "Edge": null, "Border": null, "Wall": null,
+                  "Filter": null, "TaskbarGlow": null, "Apps": null, "Shell": null, "Perf": null }
+                """);
+            var fx = Store.Load<FX>("fx.json");
+            Assert.False(fx.UsesOverlay);
+            Assert.Equal(Saved(new FX()), Saved(fx));
+        }
+
+        [Fact]
+        public void NullInsideASectionKeepsTheRest()
+        {
+            temp.Write("fx.json", """{ "Perf": { "GameList": null, "Particles": 0.5 } }""");
+            var fx = Store.Load<FX>("fx.json");
+            Assert.Equal("", fx.Perf.GameList);
+            Assert.Equal(0.5, fx.Perf.Particles);
+        }
+
+        // GameGuard, Quality and Fps have defaults that are not their enum's first value.
+        [Theory]
+        [InlineData("\"SomeFutureValue\"")]
+        [InlineData("99")]
+        [InlineData("null")]
+        [InlineData("{}")]
+        public void UnrecognisedChoiceOnlyResetsThatField(string value)
+        {
+            temp.Write("fx.json", $$"""
+                { "Theme": "neon", "Skin": {{value}},
+                  "Trail": { "Style": {{value}}, "Size": 2 },
+                  "Perf": { "Quality": {{value}}, "Fps": {{value}}, "GameGuard": {{value}}, "GameList": "sample" } }
+                """);
+            var fx = Store.Load<FX>("fx.json");
+            Assert.Equal("neon", fx.Theme);
+            Assert.Equal(Skin.Glass, fx.Skin);
+            Assert.Equal(TrailStyle.Off, fx.Trail.Style);
+            Assert.Equal(2, fx.Trail.Size);
+            Assert.Equal(Quality.Medium, fx.Perf.Quality);
+            Assert.Equal(FrameCap.F30, fx.Perf.Fps);
+            Assert.Equal(GuardMode.Pause, fx.Perf.GameGuard);
+            Assert.Equal("sample", fx.Perf.GameList);
+        }
+
+        [Fact]
+        public void ChoicesAreReadFromNamesInAnyCaseOrFromNumbers()
+        {
+            temp.Write("fx.json", """{ "Skin": "hIVE", "Perf": { "GameGuard": 1 } }""");
+            var fx = Store.Load<FX>("fx.json");
+            Assert.Equal(Skin.Hive, fx.Skin);
+            Assert.Equal(GuardMode.Calm, fx.Perf.GameGuard);
+        }
+
+        static string Saved(FX fx) => JsonSerializer.Serialize(fx, Store.Json);
 
         [Fact]
         public void SaveThenLoadRoundTrips()
