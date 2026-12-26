@@ -620,23 +620,9 @@ namespace Tweakaroo
         readonly SkinStyle s;
         public MoonView(SkinStyle s) { this.s = s; }
 
-        public static double Phase(DateTime utc)
-        {
-            var newMoon = new DateTime(2000, 1, 6, 18, 14, 0, DateTimeKind.Utc);
-            double days = (utc - newMoon).TotalDays;
-            double p = days / 29.530588853 % 1;
-            return p < 0 ? p + 1 : p;
-        }
-
-        public static string PhaseName(double p) => p switch
-        {
-            < 0.03 or > 0.97 => "New moon", < 0.22 => "Waxing crescent", < 0.28 => "First quarter", < 0.47 => "Waxing gibbous",
-            < 0.53 => "Full moon", < 0.72 => "Waning gibbous", < 0.78 => "Last quarter", _ => "Waning crescent",
-        };
-
         protected override void OnRender(DrawingContext dc)
         {
-            double p = Phase(DateTime.UtcNow);
+            double p = MoonPhase.Phase(DateTime.UtcNow);
             double r = Math.Min(ActualWidth, ActualHeight - 24) / 2 - 4;
             var c = new Point(ActualWidth / 2, r + 4);
             dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(60, 128, 128, 128)), null, c, r, r);
@@ -654,7 +640,7 @@ namespace Tweakaroo
                     (waxing ^ bulge) ? SweepDirection.Counterclockwise : SweepDirection.Clockwise, true, false);
             }
             dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(240, 236, 220)), null, geo);
-            var t = new FormattedText(s.T(PhaseName(p)), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(s.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 12, s.Text, 1.0);
+            var t = new FormattedText(s.T(MoonPhase.PhaseName(p)), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(s.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 12, s.Text, 1.0);
             dc.DrawText(t, new Point((ActualWidth - t.Width) / 2, ActualHeight - 18));
         }
     }
