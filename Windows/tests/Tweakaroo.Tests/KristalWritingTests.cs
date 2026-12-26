@@ -65,6 +65,32 @@ namespace Tweakaroo.Tests
         public void CompactNumbersRollOverToTheNextUnit(double n, string expected) => Assert.Equal(expected, KFmt.Compact(n));
 
         [Theory]
+        [InlineData("NaN")]
+        [InlineData("Infinity")]
+        [InlineData("-5")]
+        [InlineData("99999999999999999999:00")]
+        public void ADurationMustBeAnOrdinaryNumberOfSeconds(string raw) => Assert.Null(KTabular.Duration(raw));
+
+        [Fact]
+        public void AnOrdinaryDurationIsStillRead() => Assert.Equal((0d, 90.5, 125d), (KTabular.Duration("0").Value, KTabular.Duration("90.5").Value, KTabular.Duration("2:05").Value));
+
+        [Fact]
+        public void ACountTooLargeToHoldIsLeftOut()
+        {
+            Assert.Null(KTabular.Count("99999999999999999999"));
+            Assert.Null(KTabular.Count("99999999999b"));
+            Assert.Equal(3_000_000_000L, KTabular.Count("3b"));
+        }
+
+        [Fact]
+        public void AnEnormousTimeWindowIsCappedNotWrappedRound()
+        {
+            var q = KAsk.Parse("last 99999999999999999999 days", Now);
+            Assert.Contains("published in the last 1000000 days", q.Understood);
+            Assert.True(q.Since < 0);
+        }
+
+        [Theory]
         [InlineData("01-02-2026", "2026-01-02T00:00:00.000Z")]
         [InlineData("2 Jan 2026 10:00 +0200", "2026-01-02T08:00:00.000Z")]
         public void ATimeZoneOffsetIsOnlyReadAfterATime(string raw, string expected) => Assert.Equal(expected, KTabular.Date(raw));
