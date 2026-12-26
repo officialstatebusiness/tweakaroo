@@ -38,9 +38,8 @@ struct Perf: Codable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        func get<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T { (try? c.decode(T.self, forKey: key)) ?? fallback }
-        quality = get(.quality, quality); fps = get(.fps, fps); res = get(.res, res); upscale = get(.upscale, upscale)
-        particles = get(.particles, particles); gameGuard = get(.gameGuard, gameGuard); batterySaver = get(.batterySaver, batterySaver)
+        quality = c.value(.quality, or: quality); fps = c.value(.fps, or: fps); res = c.value(.res, or: res); upscale = c.value(.upscale, or: upscale)
+        particles = c.value(.particles, or: particles); gameGuard = c.value(.gameGuard, or: gameGuard); batterySaver = c.value(.batterySaver, or: batterySaver)
     }
 
     static func preset(_ q: Quality) -> Perf {

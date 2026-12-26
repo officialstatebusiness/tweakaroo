@@ -38,6 +38,13 @@ final class KristalParsingTests: XCTestCase {
         XCTAssertEqual(KTabular.date("2/29/2028"), "2028-02-29T00:00:00.000Z")
     }
 
+    /// Regression: \d matched other scripts' digits, which Int() can't read, and a force-unwrap
+    /// then crashed the app on such a row.
+    func testDatesInOtherDigitsAreRejectedNotCrashed() {
+        XCTAssertNil(KTabular.date("\u{0661}/\u{0662}/\u{0662}\u{0660}\u{0662}\u{0666}"))
+        XCTAssertNil(KTabular.date("1/2/2026 \u{0661}\u{0660}:30"))
+    }
+
     func testHumanCounts() {
         XCTAssertEqual(KTabular.count("1.2K"), 1200)
         XCTAssertEqual(KTabular.count("3,400"), 3400)

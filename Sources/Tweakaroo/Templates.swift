@@ -14,6 +14,16 @@ struct FrameSettings: Codable, Equatable {
     var width = 6.0
 }
 
+extension FrameSettings {
+    /// Field by field, so a value that is missing or can't be read keeps its default on its own.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); label = c.value(.label, or: label); showLive = c.value(.showLive, or: showLive)
+        vertical = c.value(.vertical, or: vertical); width = c.value(.width, or: width)
+    }
+}
+
 struct SavedLayout: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
@@ -139,8 +149,23 @@ final class StreamKit: ObservableObject {
     private var sceneWindow: SceneWindow?
     private var hiddenCamForScene = false
 
-    /// `title` came later, so it is optional: settings saved before it still load.
-    private struct Stored: Codable { var frame: FrameSettings; var saved: [SavedLayout]; var minutes: Double; var title: String? }
+    /// What is saved. It reads field by field and layout by layout: a value or a layout that can't be
+    /// read (from an older or newer version) costs only itself, not every saved layout and the frame.
+    struct Stored: Codable {
+        var frame: FrameSettings; var saved: [SavedLayout]; var minutes: Double; var title: String?
+
+        init(frame: FrameSettings, saved: [SavedLayout], minutes: Double, title: String?) {
+            self.frame = frame; self.saved = saved; self.minutes = minutes; self.title = title
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            frame = c.value(.frame, or: FrameSettings())
+            saved = c.value(.saved, or: [Lossy<SavedLayout>]()).compactMap(\.value)
+            minutes = c.value(.minutes, or: 5)
+            title = c.value(.title, or: nil)
+        }
+    }
 
     private init() {
         if !AppState.ephemeral, let d = UserDefaults.standard.data(forKey: StreamKit.key), let v = try? JSONDecoder().decode(Stored.self, from: d) {

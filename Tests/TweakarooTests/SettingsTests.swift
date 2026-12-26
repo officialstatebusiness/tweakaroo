@@ -124,6 +124,38 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(WidgetItem.decodeList(Data("[]".utf8))?.count, 0)
     }
 
+    /// Regression: the stream kit (frame, saved layouts, scene timer) was all-or-nothing, so one
+    /// layout that couldn't be read lost every saved layout and the frame settings with it.
+    func testOneBadSavedLayoutCostsOnlyItself() throws {
+        let good = SavedLayout(name: "Desk", studio: StudioSettings(), cam: nil, chat: nil, frame: FrameSettings())
+        let goodJSON = String(decoding: try JSONEncoder().encode(good), as: UTF8.self)
+        let kit = try decode(StreamKit.Stored.self, """
+            {"frame":{"on":true,"label":"ON AIR"},"saved":[\(goodJSON),{"name":7}],"minutes":12}
+            """)
+        XCTAssertEqual(kit.saved.map(\.name), ["Desk"])
+        XCTAssertTrue(kit.frame.on)
+        XCTAssertEqual(kit.frame.label, "ON AIR")
+        XCTAssertEqual(kit.frame.width, FrameSettings().width, "missing field keeps its default")
+        XCTAssertEqual(kit.minutes, 12)
+        XCTAssertNil(kit.title)
+    }
+
+    func testStreamKitSurvivesAnEmptyOrDamagedSave() throws {
+        let empty = try decode(StreamKit.Stored.self, "{}")
+        XCTAssertEqual(empty.frame, FrameSettings())
+        XCTAssertEqual(empty.saved.count, 0)
+        let damaged = try decode(StreamKit.Stored.self, #"{"frame":"none","saved":"none","minutes":"soon","title":"Back soon"}"#)
+        XCTAssertEqual(damaged.frame, FrameSettings())
+        XCTAssertEqual(damaged.saved.count, 0)
+        XCTAssertEqual(damaged.title, "Back soon")
+    }
+
+    /// The panel and its help text both say 40 kinds; the dancing characters are added from their own card.
+    func testFortyKindsCanBeAdded() {
+        XCTAssertEqual(WidgetKind.addable.count, 40)
+        XCTAssertFalse(WidgetKind.addable.contains(.chibi))
+    }
+
     func testWidgetNeedsAKnownKind() {
         XCTAssertThrowsError(try decode(WidgetItem.self, "{}"))
         XCTAssertThrowsError(try decode(WidgetItem.self, #"{"kind":"nothing"}"#))

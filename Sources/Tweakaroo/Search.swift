@@ -91,7 +91,7 @@ enum SettingsSearch {
             Line(.desktop, "Taskbar", names(BarStyle.self)),
             Line(.apps, "When an app opens", names(LaunchStyle.self)),
             Line(.apps, "When Tweakaroo starts", names(BootStyle.self)),
-            Line(.widgets, "Add a widget", WidgetKind.allCases.filter { $0 != .chibi }.map(\.title)),
+            Line(.widgets, "Add a widget", WidgetKind.addable.map(\.title)),
             Line(.widgets, "Dancing characters", ChibiKind.allCases.map(\.name)),
             Line(.studio, "Scenes", SceneKind.allCases.map(\.rawValue)),
             Line(.studio, "Templates", StreamTemplate.allCases.map(\.rawValue))
