@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Xunit;
 
@@ -100,6 +101,67 @@ namespace Tweakaroo.Tests
             var fx = Store.Load<FX>("fx.json");
             Assert.Equal(Skin.Hive, fx.Skin);
             Assert.Equal(GuardMode.Calm, fx.Perf.GameGuard);
+        }
+
+        [Theory]
+        [InlineData("""{ "Theme": "neon", "Trail": { "Size": null, "Life": 2 } }""")]
+        [InlineData("""{ "Theme": "neon", "Trail": { "Size": "big", "Life": 2 } }""")]
+        [InlineData("""{ "Theme": "neon", "Trail": { "Size": [1], "Life": 2 } }""")]
+        [InlineData("""{ "Theme": "neon", "Trail": { "Life": 2 }, "Border": { "On": null } }""")]
+        [InlineData("""{ "Theme": "neon", "Trail": { "Life": 2 }, "Border": { "On": "yes" } }""")]
+        public void UnusableValueCostsOnlyThatSetting(string content)
+        {
+            temp.Write("fx.json", content);
+            var expected = new FX { Theme = "neon" };
+            expected.Trail.Life = 2;
+            Assert.Equal(Saved(expected), Saved(Store.Load<FX>("fx.json")));
+        }
+
+        [Theory]
+        [InlineData("5")]
+        [InlineData("\"Comet\"")]
+        [InlineData("[]")]
+        public void WrongTypeForASectionCostsOnlyThatSection(string value)
+        {
+            temp.Write("fx.json", $$"""{ "Theme": "neon", "Trail": {{value}}, "Click": { "Size": 2 } }""");
+            var expected = new FX { Theme = "neon" };
+            expected.Click.Size = 2;
+            Assert.Equal(Saved(expected), Saved(Store.Load<FX>("fx.json")));
+        }
+
+        // Nothing saved today starts non-null, so this needs its own type.
+        public class Optional { public int? Limit { get; set; } = 5; }
+
+        [Fact]
+        public void DeliberateNullOnANullableSettingIsKept()
+        {
+            temp.Write("optional.json", """{ "Limit": null }""");
+            Assert.Null(Store.Load<Optional>("optional.json").Limit);
+        }
+
+        [Fact]
+        public void UnknownWidgetKindsAreDroppedAndTheRestKept()
+        {
+            temp.Write("widgets.json", """
+                { "Hidden": true, "Items": [
+                    { "Kind": "Notes", "Text": "sample" },
+                    { "Kind": "Hologram" }, { "Kind": 999 }, { "Kind": null }, { "Kind": {} }, { "Text": "no kind" }, null, 5,
+                    { "Kind": "Todo", "X": "left", "List": ["one"] } ] }
+                """);
+            var saved = Store.Load<WidgetSave>("widgets.json");
+            Assert.True(saved.Hidden);
+            Assert.Equal(new[] { WidgetKind.Notes, WidgetKind.Todo }, saved.Items.Select(i => i.Kind));
+            Assert.Equal("sample", saved.Items[0].Text);
+            Assert.Equal("one", Assert.Single(saved.Items[1].List));
+        }
+
+        [Fact]
+        public void AnEmptyWidgetEntryInAnOtherwiseGoodFileIsSkipped()
+        {
+            // Nothing here is the wrong type, so this takes the ordinary read, not the repair path.
+            temp.Write("widgets.json", """{ "Items": [ { "Kind": "Notes" }, null, { "Kind": "Todo" } ] }""");
+            var saved = Store.Load<WidgetSave>("widgets.json");
+            Assert.Equal(new[] { WidgetKind.Notes, WidgetKind.Todo }, saved.Items.Select(i => i.Kind));
         }
 
         static string Saved(FX fx) => JsonSerializer.Serialize(fx, Store.Json);

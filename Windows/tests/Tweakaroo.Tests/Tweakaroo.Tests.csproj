@@ -14,6 +14,7 @@
     <Compile Include="../../src/TolerantJson.cs" Link="App/TolerantJson.cs" />
     <Compile Include="../../src/HexColour.cs" Link="App/HexColour.cs" />
     <Compile Include="../../src/StashRules.cs" Link="App/StashRules.cs" />
+    <Compile Include="../../src/WidgetModel.cs" Link="App/WidgetModel.cs" />
     <Compile Include="../../src/Kristal/Core/**/*.cs" Link="App/Kristal/%(Filename).cs" />
   </ItemGroup>
   <ItemGroup>
