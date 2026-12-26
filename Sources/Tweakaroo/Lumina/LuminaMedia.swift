@@ -55,7 +55,7 @@ actor AssetShelf {
         let v = try? await a.loadTracks(withMediaType: .video).first
         let s = try? await a.loadTracks(withMediaType: .audio).first
         let t = (try? await v?.load(.preferredTransform)) ?? .identity
-        let o = Opened(asset: a, video: v, audio: s, duration: d, transform: t ?? .identity)
+        let o = Opened(asset: a, video: v, audio: s, duration: d, transform: t)
         opened[url] = o
         return o
     }

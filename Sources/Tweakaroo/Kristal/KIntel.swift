@@ -418,7 +418,7 @@ enum KAsk {
 
     static func metric(_ w: String?, _ unit: String?) -> String {
         if let w = w?.trimmingCharacters(in: .whitespaces) {
-            if w.hasPrefix("engagement") || w == "er" || w.hasPrefix("interaction") { return "engagement" }
+            if w.hasPrefix("engag") || w == "er" || w.hasPrefix("interaction") { return "engagement" }
             if w.contains("per hour") || w == "velocity" { return "velocity" }
             if w.hasPrefix("view") || w.hasPrefix("play") { return "views" }
             if w.hasPrefix("like") { return "likes" }
@@ -441,7 +441,8 @@ enum KAsk {
             let groups = ms.map { m in (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: s).map { String(s[$0]) } } }
             for g in groups { fn(g); if let whole = g[0], let r = s.range(of: whole) { s.replaceSubrange(r, with: " ") } }
         }
-        take(#"\b(?:in the |over the |during the )?(?:last|past|previous)\s+(\d+)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|years?|yrs?|y)\b"#) { g in
+        // Numbers are [0-9], not \d: \d also matches other scripts' digits, which Double() can't read.
+        take(#"\b(?:in the |over the |during the )?(?:last|past|previous)\s+([0-9]+)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|years?|yrs?|y)\b"#) { g in
             let n = Double(g[1]!)!, u = g[2]!
             let (secs, word): (Double, String) = u.hasPrefix("h") ? (KT.hour, "hours") : u.hasPrefix("d") ? (KT.day, "days") : u.hasPrefix("w") ? (7 * KT.day, "weeks") : u.hasPrefix("mo") ? (30 * KT.day, "months") : (365 * KT.day, "years")
             q.since = t - n * secs; q.understood.append("published in the last \(Int(n)) \(word)")
@@ -468,11 +469,11 @@ enum KAsk {
             q.conditions.append((m, op, v))
             q.understood.append("\(m) \(op) " + (m == "engagement" ? "\(String(format: "%g", v * 100))%" : m == "lift" ? "×\(String(format: "%g", v))" : kCompact(v)))
         }
-        take(#"\b(?:with\s+|having\s+)?"# + opRx + #"\s*([\d.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?"# + metricRx + "?") { g in cond(ops[g[1]!]!, g[2]!, g[3], g[4]) }
-        take(#"([\d.,]+)\s*(k|m|%|x)?\s*(\+|or more|and up|or higher)\s*"# + metricRx + "?") { g in cond(">=", g[1]!, g[2], g[4]) }
-        take(#"\b(?:with\s+)?([\d.,]+)\s*(k|m|%|x)?\s*"# + metricRx + #"\s*(or more|and up|or higher|\+)"#) { g in cond(">=", g[1]!, g[2], g[3]) }
-        take(#"\b(top|best)\s*(\d+)?\b"#) { g in q.sort = ("traction", true); if let n = g[2] { q.limit = Int(n) }; q.understood.append(g[2].map { "best \($0) by traction" } ?? "best by traction") }
-        take(#"\b(worst|bottom|weakest|underperforming|flops?)\s*(\d+)?\b"#) { g in q.sort = ("traction", false); if let n = g[2] { q.limit = Int(n) }; q.understood.append("weakest by traction") }
+        take(#"\b(?:with\s+|having\s+)?"# + opRx + #"\s*([0-9.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?"# + metricRx + "?") { g in cond(ops[g[1]!]!, g[2]!, g[3], g[4]) }
+        take(#"([0-9.,]+)\s*(k|m|%|x)?\s*(\+|or more|and up|or higher)\s*"# + metricRx + "?") { g in cond(">=", g[1]!, g[2], g[4]) }
+        take(#"\b(?:with\s+)?([0-9.,]+)\s*(k|m|%|x)?\s*"# + metricRx + #"\s*(or more|and up|or higher|\+)"#) { g in cond(">=", g[1]!, g[2], g[3]) }
+        take(#"\b(top|best)\s*([0-9]+)?\b"#) { g in q.sort = ("traction", true); if let n = g[2] { q.limit = Int(n) }; q.understood.append(g[2].map { "best \($0) by traction" } ?? "best by traction") }
+        take(#"\b(worst|bottom|weakest|underperforming|flops?)\s*([0-9]+)?\b"#) { g in q.sort = ("traction", false); if let n = g[2] { q.limit = Int(n) }; q.understood.append("weakest by traction") }
         take(#"\bmost\s+(viewed|views|liked|likes|commented|comments|shared|shares|saved|saves|engaging|engagement)\b"#) { g in
             let k = metric(g[1]!.replacingOccurrences(of: "ed", with: "e"), nil); q.sort = (k, true); q.understood.append("sorted by \(k)")
         }

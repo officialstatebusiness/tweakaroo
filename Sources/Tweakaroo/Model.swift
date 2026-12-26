@@ -76,9 +76,9 @@ struct FX: Codable, Equatable {
         init() {}
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            func get<T: Decodable>(_ k: CodingKeys, _ f: T) -> T { (try? c.decode(T.self, forKey: k)) ?? f }
-            style = get(.style, style); width = get(.width, width); speed = get(.speed, speed)
-            mirror = get(.mirror, mirror); mirrorGap = get(.mirrorGap, mirrorGap); mirrorFade = get(.mirrorFade, mirrorFade); mirrorTwist = get(.mirrorTwist, mirrorTwist)
+            style = c.value(.style, or: style); width = c.value(.width, or: width); speed = c.value(.speed, or: speed)
+            mirror = c.value(.mirror, or: mirror); mirrorGap = c.value(.mirrorGap, or: mirrorGap)
+            mirrorFade = c.value(.mirrorFade, or: mirrorFade); mirrorTwist = c.value(.mirrorTwist, or: mirrorTwist)
         }
     }
     struct Border: Codable, Equatable { var on = false; var width = 3.0; var radius = 14.0; var animated = true }
@@ -128,13 +128,106 @@ extension FX {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
-        func get<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T { (try? c.decode(T.self, forKey: key)) ?? fallback }
-        master = get(.master, master); theme = get(.theme, theme)
-        colorA = get(.colorA, colorA); colorB = get(.colorB, colorB)
-        trail = get(.trail, trail); click = get(.click, click); edge = get(.edge, edge); border = get(.border, border)
-        wall = get(.wall, wall); filter = get(.filter, filter); menuBar = get(.menuBar, menuBar); dock = get(.dock, dock)
-        apps = get(.apps, apps); shell = get(.shell, shell)
-        skin = get(.skin, skin); perf = get(.perf, perf)
+        master = c.value(.master, or: master); theme = c.value(.theme, or: theme)
+        colorA = c.value(.colorA, or: colorA); colorB = c.value(.colorB, or: colorB)
+        trail = c.value(.trail, or: trail); click = c.value(.click, or: click); edge = c.value(.edge, or: edge)
+        border = c.value(.border, or: border); wall = c.value(.wall, or: wall); filter = c.value(.filter, or: filter)
+        menuBar = c.value(.menuBar, or: menuBar); dock = c.value(.dock, or: dock)
+        apps = c.value(.apps, or: apps); shell = c.value(.shell, or: shell)
+        skin = c.value(.skin, or: skin); perf = c.value(.perf, or: perf)
+    }
+}
+
+// MARK: - Reading each settings section field by field
+
+// A section saved by another version can lack a field (added later) or hold a value this version can't
+// read (written by a newer one). Each field then keeps its default; the rest of the section survives.
+// Without these, one such field would silently reset the whole section.
+
+extension KeyedDecodingContainer {
+    /// The saved value for `key`, or `fallback` when it is missing or unreadable.
+    func value<T: Decodable>(_ key: Key, or fallback: T) -> T { (try? decode(T.self, forKey: key)) ?? fallback }
+}
+
+/// One element of a saved list, or nil when it can't be read. Decoding `[Lossy<T>]` and keeping the
+/// non-nil values means one bad element costs only itself, not the whole list.
+struct Lossy<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+extension FX.Trail {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        style = c.value(.style, or: style); size = c.value(.size, or: size); life = c.value(.life, or: life)
+    }
+}
+
+extension FX.Click {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        style = c.value(.style, or: style); size = c.value(.size, or: size)
+    }
+}
+
+extension FX.Border {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); width = c.value(.width, or: width)
+        radius = c.value(.radius, or: radius); animated = c.value(.animated, or: animated)
+    }
+}
+
+extension FX.Wall {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        style = c.value(.style, or: style); opacity = c.value(.opacity, or: opacity); speed = c.value(.speed, or: speed)
+    }
+}
+
+extension FX.Filter {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        tint = c.value(.tint, or: tint); tintStrength = c.value(.tintStrength, or: tintStrength)
+        scanlines = c.value(.scanlines, or: scanlines)
+        vignette = c.value(.vignette, or: vignette); vignetteStrength = c.value(.vignetteStrength, or: vignetteStrength)
+    }
+}
+
+extension FX.MenuBar {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); strength = c.value(.strength, or: strength); animated = c.value(.animated, or: animated)
+    }
+}
+
+extension FX.DockGlow {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        on = c.value(.on, or: on); strength = c.value(.strength, or: strength)
+    }
+}
+
+extension FX.Apps {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        launch = c.value(.launch, or: launch); switchHUD = c.value(.switchHUD, or: switchHUD); bootSplash = c.value(.bootSplash, or: bootSplash)
+    }
+}
+
+extension FX.Shell {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        bar = c.value(.bar, or: bar); boot = c.value(.boot, or: boot)
     }
 }
 

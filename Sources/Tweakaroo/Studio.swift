@@ -58,18 +58,17 @@ struct StudioSettings: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let d = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
-        func get<T: Decodable>(_ k: CodingKeys, _ f: T) -> T { (try? d.decode(T.self, forKey: k)) ?? f }
-        camOn = get(.camOn, camOn); shape = get(.shape, shape); camSize = get(.camSize, camSize); zoom = get(.zoom, zoom)
-        offsetX = get(.offsetX, offsetX); offsetY = get(.offsetY, offsetY); mirror = get(.mirror, mirror); frame = get(.frame, frame)
-        camWarp = get(.camWarp, camWarp); camWarpAmount = get(.camWarpAmount, camWarpAmount)
-        background = get(.background, background); chatOn = get(.chatOn, chatOn); layout = get(.layout, layout)
-        chatServer = get(.chatServer, chatServer); chatChannel = get(.chatChannel, chatChannel)
-        chatSource = get(.chatSource, chatServer.isEmpty ? .none : .custom); chatKey = get(.chatKey, chatKey)
-        chatWidth = get(.chatWidth, chatWidth); chatHeight = get(.chatHeight, chatHeight); chatFont = get(.chatFont, chatFont)
-        recRes = get(.recRes, recRes); recFPS = get(.recFPS, recFPS); codec = get(.codec, codec)
-        systemAudio = get(.systemAudio, systemAudio); mic = get(.mic, mic); micID = get(.micID, micID); cursor = get(.cursor, cursor)
-        recMirror = get(.recMirror, recMirror); recMirrorSize = get(.recMirrorSize, recMirrorSize); recMirrorFade = get(.recMirrorFade, recMirrorFade)
-        recMirrorTurn = get(.recMirrorTurn, recMirrorTurn); recMirrorFrame = get(.recMirrorFrame, recMirrorFrame)
+        camOn = d.value(.camOn, or: camOn); shape = d.value(.shape, or: shape); camSize = d.value(.camSize, or: camSize); zoom = d.value(.zoom, or: zoom)
+        offsetX = d.value(.offsetX, or: offsetX); offsetY = d.value(.offsetY, or: offsetY); mirror = d.value(.mirror, or: mirror); frame = d.value(.frame, or: frame)
+        camWarp = d.value(.camWarp, or: camWarp); camWarpAmount = d.value(.camWarpAmount, or: camWarpAmount)
+        background = d.value(.background, or: background); chatOn = d.value(.chatOn, or: chatOn); layout = d.value(.layout, or: layout)
+        chatServer = d.value(.chatServer, or: chatServer); chatChannel = d.value(.chatChannel, or: chatChannel)
+        chatSource = d.value(.chatSource, or: chatServer.isEmpty ? .none : .custom); chatKey = d.value(.chatKey, or: chatKey)
+        chatWidth = d.value(.chatWidth, or: chatWidth); chatHeight = d.value(.chatHeight, or: chatHeight); chatFont = d.value(.chatFont, or: chatFont)
+        recRes = d.value(.recRes, or: recRes); recFPS = d.value(.recFPS, or: recFPS); codec = d.value(.codec, or: codec)
+        systemAudio = d.value(.systemAudio, or: systemAudio); mic = d.value(.mic, or: mic); micID = d.value(.micID, or: micID); cursor = d.value(.cursor, or: cursor)
+        recMirror = d.value(.recMirror, or: recMirror); recMirrorSize = d.value(.recMirrorSize, or: recMirrorSize); recMirrorFade = d.value(.recMirrorFade, or: recMirrorFade)
+        recMirrorTurn = d.value(.recMirrorTurn, or: recMirrorTurn); recMirrorFrame = d.value(.recMirrorFrame, or: recMirrorFrame)
     }
 }
 

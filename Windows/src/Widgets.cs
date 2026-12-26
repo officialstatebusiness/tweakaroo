@@ -13,21 +13,6 @@ using System.Windows.Threading;
 
 namespace Tweakaroo
 {
-    public enum WidgetKind
-    {
-        DigitalClock, AnalogClock, Date, Calendar, WorldClock,
-        Stopwatch, FocusTimer, Cpu, Memory, Disk,
-        Battery, Network, Uptime, SysInfo, Notes,
-        Todo, Launcher, DesktopBundle, DownloadsBundle, Radar,
-        OnlineVideo, WebPage, Dictionary, Thesaurus, WordOfDay,
-        Picture, VideoLoop, Gif, Character, Stash,
-        Countdown, Quote, Dice, Moon, Clipboard,
-        Screenshots, Palette, Calculator, Habits, Marquee,
-        Chibi,
-    }
-
-    public enum WidgetForm { Small, Wide, Tall, Large, Giant }
-
     public static class WidgetInfo
     {
         public static string Name(WidgetKind k) => k switch
@@ -52,23 +37,6 @@ namespace Tweakaroo
             WidgetForm.Giant => new Size(560, 480), _ => new Size(170, 170),
         };
     }
-
-    public class WidgetItem
-    {
-        public Guid Id { get; set; } = Guid.NewGuid();
-        public WidgetKind Kind { get; set; }
-        public WidgetForm Form { get; set; } = WidgetForm.Small;
-        public double X { get; set; }
-        public double Y { get; set; }
-        public string Text { get; set; } = "";
-        public string Path { get; set; } = "";
-        public List<string> List { get; set; } = new();
-        public List<bool> Done { get; set; } = new();
-        public long Date { get; set; }
-        public Dictionary<string, string> Data { get; set; } = new();
-    }
-
-    public class WidgetSave { public List<WidgetItem> Items { get; set; } = new(); public bool Hidden { get; set; } }
 
     public static class Widgets
     {

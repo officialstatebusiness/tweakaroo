@@ -34,7 +34,7 @@ final class KristalHub: ObservableObject {
         shortVideo = KShortVideo(vault: vault)
         photoApp = KPhotoApp(vault: vault, quota: quota)
         let box = WeakBox()
-        engine = KSyncEngine(store: store, connectors: [videoSite, shortVideo, photoApp]) { Task { @MainActor in box.hub?.changed() } }
+        engine = KSyncEngine(store: store, connectors: [videoSite, shortVideo, photoApp], onChange: { Task { @MainActor in box.hub?.changed() } })
         box.hub = self
     }
 

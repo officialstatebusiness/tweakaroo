@@ -173,8 +173,7 @@ namespace Tweakaroo
 
         static Color? ParseHex(string hex)
         {
-            if (string.IsNullOrEmpty(hex) || hex.Length != 7 || hex[0] != '#') return null;
-            try { return (Color)ColorConverter.ConvertFromString(hex); } catch { return null; }
+            return HexColour.ParseHex(hex) is { } c ? Color.FromRgb(c.R, c.G, c.B) : null;
         }
 
         static Task Send(ClientWebSocket s, string line, CancellationToken t) => s.SendAsync(Encoding.UTF8.GetBytes(line + "\r\n"), WebSocketMessageType.Text, true, t);
