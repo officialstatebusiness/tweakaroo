@@ -32,12 +32,12 @@ namespace Tweakaroo.Tests
         public void HueWithoutSaturationIsGrey() => Assert.Equal("#808080", RGB.Hue(0.4, 0, 0.5).Hex);
 
         [Fact]
-        public void UnpackSplitsChannels() => Assert.Equal(((byte)0x1F, (byte)0x4E, (byte)0x8C), ColourMath.Unpack(0x1F4E8C));
+        public void UnpackSplitsChannels() => Assert.Equal(((byte)0x1F, (byte)0x4E, (byte)0x8C), HexColour.Unpack(0x1F4E8C));
 
         [Theory]
         [InlineData("#1F4E8C")]
         [InlineData("#1f4e8c")]
-        public void ParseHexReadsSixDigits(string text) => Assert.Equal(((byte)0x1F, (byte)0x4E, (byte)0x8C), ColourMath.ParseHex(text));
+        public void ParseHexReadsSixDigits(string text) => Assert.Equal(((byte)0x1F, (byte)0x4E, (byte)0x8C), HexColour.ParseHex(text));
 
         [Theory]
         [InlineData(null)]
@@ -47,7 +47,7 @@ namespace Tweakaroo.Tests
         [InlineData("#GGGGGG")]
         [InlineData("#12345 ")]
         [InlineData("#FF1F4E8C")]
-        public void ParseHexRejectsOtherShapes(string text) => Assert.Null(ColourMath.ParseHex(text));
+        public void ParseHexRejectsOtherShapes(string text) => Assert.Null(HexColour.ParseHex(text));
 
         [Fact]
         public void ThemeIdsAreUnique() => Assert.Equal(Theme.All.Count, Theme.All.Select(t => t.Id).Distinct().Count());
