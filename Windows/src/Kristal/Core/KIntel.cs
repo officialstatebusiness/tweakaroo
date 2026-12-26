@@ -23,7 +23,7 @@ namespace Tweakaroo.Kristal
 
         public static double Score(string text)
         {
-            string lower = (text ?? "").ToLowerInvariant();
+            string lower = (text ?? "").ToLowerInvariant().Replace('\u2019', '\'');
             double sum = 0, mult = 1; int flip = 0;
             foreach (Match m in Word.Matches(lower))
             {
@@ -485,7 +485,8 @@ namespace Tweakaroo.Kristal
                 q.Conditions.Add((m, op, v));
                 q.Understood.Add($"{m} {op} " + (m == "engagement" ? (v * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%" : m == "lift" ? "×" + v.ToString("0.##", CultureInfo.InvariantCulture) : KFmt.Compact(v)));
             }
-            Take(@"\b(?:with\s+|having\s+)?" + OpRx + @"\s*([0-9.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?" + MetricRx + "?", g => Cond(Ops[g[1].Value], g[2].Value, G(g, 3), G(g, 4)));
+            // The metric can come after the number ("over 100 likes") or before ("likes over 100"); after wins.
+            Take(@"(?:\b(?<!most )" + MetricRx + @"\s+)?(?:\b(?:with|having)\s+)?" + OpRx + @"\s*([0-9.,]+)\s*(k|m|%|x)?\s*(?:of\s+|in\s+)?" + MetricRx + "?", g => Cond(Ops[g[2].Value], g[3].Value, G(g, 4), G(g, 5) ?? G(g, 1)));
             Take(@"([0-9.,]+)\s*(k|m|%|x)?\s*(\+|or more|and up|or higher)\s*" + MetricRx + "?", g => Cond(">=", g[1].Value, G(g, 2), G(g, 4)));
             Take(@"\b(?:with\s+)?([0-9.,]+)\s*(k|m|%|x)?\s*" + MetricRx + @"\s*(or more|and up|or higher|\+)", g => Cond(">=", g[1].Value, G(g, 2), G(g, 3)));
             Take(@"\b(top|best)\s*([0-9]+)?\b", g => { q.Sort = ("traction", true); if (int.TryParse(G(g, 2), out var n)) q.Limit = n; q.Understood.Add(G(g, 2) != null ? $"best {G(g, 2)} by traction" : "best by traction"); });
@@ -602,7 +603,8 @@ namespace Tweakaroo.Kristal
             foreach (var w in words.Select(w => w.ToLowerInvariant()).Distinct().OrderBy(x => x, StringComparer.Ordinal)) if (Typos.TryGetValue(w, out var fix)) notes.Add(new KNote { Level = "fix", Text = $"“{w}” → “{fix}”." });
             var dbl = Regex.Match(body, @"(?i)\b(\p{L}{2,})\s+\1\b");
             if (dbl.Success) notes.Add(new KNote { Level = "fix", Text = $"Doubled word: “{dbl.Value}”." });
-            if (Regex.IsMatch(body, @" [,.!?;:](\s|$)")) notes.Add(new KNote { Level = "fix", Text = "There is a space before a punctuation mark." });
+            // A stand-in word, not a space: removing "#tag" in "#tag!" must not leave a gap before the "!".
+            if (Regex.IsMatch(Regex.Replace(t, @"https?://\S+|[#@][\p{L}\p{N}_.]+", "x"), @" [,.!?;:](\s|$)")) notes.Add(new KNote { Level = "fix", Text = "There is a space before a punctuation mark." });
             if (t.Replace("\n", "").Contains("  ")) notes.Add(new KNote { Level = "consider", Text = "Double spaces found." });
             if (Regex.IsMatch(body, @"[!?]{3,}")) notes.Add(new KNote { Level = "consider", Text = "Stacked punctuation (“!!!”, “???”) can read as shouting." });
             if (Regex.IsMatch(body, @",[^\s\d]")) notes.Add(new KNote { Level = "consider", Text = "A comma is missing a space after it." });

@@ -61,7 +61,7 @@ namespace Tweakaroo.Kristal
         {
             if (string.IsNullOrWhiteSpace(s)) return null;
             // "+0000" offsets (no colon) are common in platform APIs.
-            s = System.Text.RegularExpressions.Regex.Replace(s, @"([+-]\d{2})(\d{2})$", "$1:$2");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(:\d{2}.*[+-]\d{2})(\d{2})$", "$1:$2");   // only after a time, or "01-02-2026" reads as an offset
             if (DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d)) return d.UtcDateTime;
             return null;
         }
@@ -89,8 +89,8 @@ namespace Tweakaroo.Kristal
             if (n == null) return "—";
             double v = n.Value, a = Math.Abs(v);
             var ci = CultureInfo.InvariantCulture;
-            if (a >= 1e9) return (v / 1e9).ToString(a >= 1e10 ? "0" : "0.0", ci) + "B";
-            if (a >= 1e6) return (v / 1e6).ToString(a >= 1e7 ? "0" : "0.0", ci) + "M";
+            if (a >= 999.5e6) return (v / 1e9).ToString(a >= 1e10 ? "0" : "0.0", ci) + "B";
+            if (a >= 999.5e3) return (v / 1e6).ToString(a >= 1e7 ? "0" : "0.0", ci) + "M";
             if (a >= 1e4) return (v / 1e3).ToString("0", ci) + "K";
             if (a >= 1e3) return (v / 1e3).ToString("0.0", ci) + "K";
             return Math.Round(v).ToString(ci);
