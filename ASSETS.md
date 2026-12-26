@@ -4,8 +4,9 @@ Everything in this folder that is not plain program code written for Tweakaroo, 
 and its licence. Last checked on 22 December 2026 against the files themselves. This is a record, not
 legal advice.
 
-Short version: this folder holds program code and one icon file. It has no sound files, no photos or
-textures, no font files, no AI model files and no copies of other people's code libraries.
+Short version: this folder holds program code, one icon file and screenshots of the app. It has no
+sound files, no photos or textures, no font files, no AI model files and no copies of other people's
+code libraries.
 
 ## Sounds
 
@@ -17,6 +18,7 @@ There are no sound files in this folder. The apps play two of the computer's own
 | File | Source | Licence |
 |---|---|---|
 | `Windows/src/Tweakaroo.ico` | Tweakaroo's own icon: a lightning bolt on a rounded square | Part of this project |
+| `docs/screenshots/*.jpg` | Screenshots of Tweakaroo, drawn by the app itself in CI (`--snapshot`, `--render-fx`, `--kristal-show`) with sample data | Part of this project |
 
 - Every other picture the apps show (themes, widgets, characters, effects, the Mac icon) is drawn by
   code when the app runs. The Mac build makes the app icon by running the app with `--icon`.

@@ -58,13 +58,6 @@ jobs:
           check --kristal-show "$PWD/pictures/kristal"
           find pictures -type f | sort
 
-      - name: TEMPORARY print chosen pictures into the log
-        run: |
-          for f in panel/panel-Themes.png panel/panel-Widgets.png panel/panel-Studio.png panel/quick-panel.png fx/widgets2-neon.png fx/wall-synthgrid.png fx/scene-neon.png fx/edge-mirror-chase.png fx/chibis.png kristal/1-overview.png; do
-            sips -Z 1600 "pictures/$f" --out /tmp/pic.png >/dev/null
-            echo "PICTURE-BEGIN $f"; base64 -b 76 -i /tmp/pic.png; echo "PICTURE-END $f"
-          done
-
       - name: Upload the pictures
         if: always()
         uses: actions/upload-artifact@v4
