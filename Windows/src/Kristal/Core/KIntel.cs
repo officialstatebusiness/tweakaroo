@@ -436,7 +436,7 @@ namespace Tweakaroo.Kristal
             if (!string.IsNullOrEmpty(w))
             {
                 w = w.Trim();
-                if (w.StartsWith("engagement") || w == "er" || w.StartsWith("interaction")) return "engagement";
+                if (w.StartsWith("engag") || w == "er" || w.StartsWith("interaction")) return "engagement";
                 if (w.Contains("per hour") || w == "velocity") return "velocity";
                 if (w.StartsWith("view") || w.StartsWith("play")) return "views";
                 if (w.StartsWith("like")) return "likes";

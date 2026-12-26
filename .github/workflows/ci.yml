@@ -61,6 +61,9 @@ jobs:
       - name: Kristal engine checks
         run: dotnet run --project Windows/kristal-tests -c Release
 
+      - name: Unit tests
+        run: dotnet test Windows/tests/Tweakaroo.Tests -c Release --logger "console;verbosity=normal"
+
       - name: Upload the exe
         uses: actions/upload-artifact@v4
         with:

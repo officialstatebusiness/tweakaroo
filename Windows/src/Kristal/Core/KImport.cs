@@ -135,8 +135,11 @@ namespace Tweakaroo.Kristal
                 string ap = us.Groups[7].Value.ToLowerInvariant();
                 if (ap == "pm" && hour < 12) hour += 12;
                 if (ap == "am" && hour == 12) hour = 0;
-                return KT.Iso(new DateTime(year, int.Parse(us.Groups[1].Value), int.Parse(us.Groups[2].Value), hour, us.Groups[5].Success ? int.Parse(us.Groups[5].Value) : 0,
-                                           us.Groups[6].Success ? int.Parse(us.Groups[6].Value) : 0, DateTimeKind.Utc));
+                int month = int.Parse(us.Groups[1].Value), day = int.Parse(us.Groups[2].Value);
+                int minute = us.Groups[5].Success ? int.Parse(us.Groups[5].Value) : 0, second = us.Groups[6].Success ? int.Parse(us.Groups[6].Value) : 0;
+                // A date that cannot exist (month 25, 30 February) skips the row instead of stopping the import.
+                if (year < 1 || month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) || hour > 23 || minute > 59 || second > 59) return null;
+                return KT.Iso(new DateTime(year, month, day, hour, minute, second, DateTimeKind.Utc));
             }
             foreach (var f in new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd", "MMM d, yyyy", "d MMM yyyy", "ddd MMM dd HH:mm:ss zzz yyyy" })
                 if (DateTime.TryParseExact(s, f, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d)) return KT.Iso(d);
