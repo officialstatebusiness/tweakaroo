@@ -40,6 +40,15 @@ namespace Tweakaroo
         public ChatSource Source { get; set; } = ChatSource.LiveStream;
         public string LiveVideoKey { get; set; } = "";
         public string LiveVideoLink { get; set; } = "";
+        // chat filters (only what this screen shows; nobody is banned)
+        public List<string> HiddenPeople { get; set; } = new();
+        public List<string> HiddenWords { get; set; } = new();
+        public double ChatSlow { get; set; }
+        public double ChatDelay { get; set; }
+        public bool MembersOnly { get; set; }
+        public bool ShowRules { get; set; }
+        public bool ShowViewers { get; set; }
+        public bool ChatFolded { get; set; }
         // screen tile (Screen + face)
         public bool TileOn { get; set; }
         public int TileMonitor { get; set; } = -1;

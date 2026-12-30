@@ -1229,9 +1229,92 @@ struct StudioTab: View {
             Dial(title: "Width", value: $studio.s.chatWidth, range: 200...700, step: 10, unit: "pt")
             Dial(title: "Height", value: $studio.s.chatHeight, range: 160...1000, step: 10, unit: "pt")
             Dial(title: "Text size", value: $studio.s.chatFont, range: 10...24, step: 1, unit: "pt")
+            Row(title: "Fold chat", detail: "Shrinks chat to a small bar that counts new messages.") { Switch(isOn: $studio.s.chatFolded) }
         }
+        ChatFilterCard()
+        ChatStatusCard()
         Card(title: "Going live") {
             Note("Tweakaroo builds the scene on your screen: camera, chat, frames, backgrounds and effects. To send it to a streaming site, add a screen-capture source in your streaming app; it picks up all of it. Tweakaroo doesn't send video to streaming sites itself yet.", size: 12)
+        }
+    }
+}
+
+/// Studio: what you choose not to see in the chat. Only this screen; the stream's own chat is untouched.
+struct ChatFilterCard: View {
+    @ObservedObject var studio = Studio.shared
+    @ObservedObject var feed = ChatFeed.shared
+    @State private var person = ""
+    @State private var word = ""
+
+    var body: some View {
+        Card(title: "Chat filters") {
+            Note("These only change your screen. Nobody is banned or told.")
+            Row(title: "Hide a person", detail: "Their messages disappear from your chat.") {
+                TextField("name", text: $person).textFieldStyle(.roundedBorder).frame(width: 200)
+                    .onSubmit { hide(person); person = "" }
+            }
+            ForEach(studio.s.chatPeople, id: \.self) { p in
+                Row(title: p) { Pill(title: "Bring back") { studio.s.chatPeople.removeAll { $0 == p } } }
+            }
+            Row(title: "Hide words", detail: "Messages with this word or phrase don't show. Whole words only.") {
+                TextField("word or phrase", text: $word).textFieldStyle(.roundedBorder).frame(width: 200)
+                    .onSubmit {
+                        let w = word.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !w.isEmpty, !studio.s.chatWords.contains(where: { $0.lowercased() == w.lowercased() }) { studio.s.chatWords.append(w) }
+                        word = ""
+                    }
+            }
+            ForEach(studio.s.chatWords, id: \.self) { w in
+                Row(title: w) { Pill(title: "Remove") { studio.s.chatWords.removeAll { $0 == w } } }
+            }
+            Dial(title: "Slow mode", value: $studio.s.chatSlow, range: 0...60, step: 1, unit: "s")
+            Note("Each person shows at most once in this many seconds; their other messages in between are skipped. 0 is off.")
+            Dial(title: "Chat delay", value: $studio.s.chatDelay, range: 0...30, step: 1, unit: "s")
+            Note("Messages wait this long before they show, so you can hide one first. 0 is off.")
+            Row(title: "Subscribers and moderators only", detail: "Works where the site says who they are. If it doesn't say, everyone shows.") { Switch(isOn: $studio.s.chatMembersOnly) }
+            Row(title: "Show the stream's chat rules", detail: "A small line such as Slow mode or Followers only, when the stream has it on.") { Switch(isOn: $studio.s.chatNotice) }
+        }
+    }
+
+    private func hide(_ name: String) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !ChatRules.key(n).isEmpty, !studio.s.chatPeople.contains(where: { ChatRules.key($0) == ChatRules.key(n) }) { studio.s.chatPeople.append(n) }
+    }
+}
+
+/// Studio: is chat working, what came in, and the newest messages with buttons to take them off the screen.
+struct ChatStatusCard: View {
+    @ObservedObject var studio = Studio.shared
+    @ObservedObject var feed = ChatFeed.shared
+
+    var body: some View {
+        Card(title: "Live status") {
+            Row(title: feed.connected ? "Chat is connected" : "Chat is not connected", detail: feed.state) {
+                Circle().fill(feed.connected ? Color.green : Color.orange).frame(width: 8, height: 8)
+            }
+            Row(title: "Messages", detail: "Since the last connect.") {
+                Text("\(feed.received) in · \(feed.hidden) hidden · \(feed.waiting.count) waiting").font(.system(size: 11)).foregroundStyle(Look.dim)
+            }
+            if !feed.notice.isEmpty { Row(title: "The stream's chat rules", detail: feed.notice) { EmptyView() } }
+            if studio.s.chatSource == .liveVideo {
+                Row(title: "Viewer count", detail: "Checked once a minute with your key, which uses a little of its daily allowance.") {
+                    HStack(spacing: 8) {
+                        if studio.s.chatViewers { Text(feed.viewers.map { "\($0) watching" } ?? "Not known").font(.system(size: 11)).foregroundStyle(Look.dim) }
+                        Switch(isOn: $studio.s.chatViewers)
+                    }
+                }
+            }
+            let shown = feed.waiting.suffix(8) + feed.lines.suffix(8).filter { !$0.own }
+            ForEach(shown.sorted { $0.time > $1.time }.prefix(8)) { l in
+                Row(title: l.name, detail: l.text, badge: feed.waiting.contains { $0.id == l.id } ? "waiting" : "") {
+                    HStack(spacing: 6) {
+                        Pill(title: "Hide message") { feed.remove(l.id) }
+                        Pill(title: "Hide person") {
+                            if !studio.s.chatPeople.contains(where: { ChatRules.key($0) == ChatRules.key(l.name) }) { studio.s.chatPeople.append(l.name) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

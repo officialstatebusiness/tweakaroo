@@ -502,6 +502,7 @@ namespace Tweakaroo
 
             var chat = Card(p, "Chat overlay");
             chat.Children.Add(Switch("Show chat on screen", null, () => S.ChatOn, v => { S.ChatOn = v; Studio.Sync(); }));
+            chat.Children.Add(Switch("Fold chat", "Shrinks chat to a small bar that counts new messages.", () => S.ChatFolded, v => { S.ChatFolded = v; ChatFeed.SinceFold = 0; Studio.Sync(); }));
             chat.Children.Add(Sub("Where the chat comes from"));
             chat.Children.Add(Chips(() => S.Source, v => { S.Source = v; Studio.Save(); Refresh(); }, v => v switch { ChatSource.LiveVideo => "Live video site", ChatSource.LiveStream => "Live-stream site", ChatSource.Custom => "Custom IRC / web socket", _ => v.ToString() }));
             Func<string> read = () => "";
@@ -537,8 +538,10 @@ namespace Tweakaroo
                 }
             }
             var state = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
+            Action live = null;   // the Live status card, further down, updates with the same listener
             Action upd = () =>
             {
+                live?.Invoke();
                 state.Text = (ChatFeed.Connected ? "● " : ChatFeed.Failed ? "▲ " : "○ ") + ChatFeed.State;
                 state.Foreground = ChatFeed.Connected ? Look.B(Look.Good) : ChatFeed.Failed ? Look.B(Look.Bad) : DimBrush;
             };
@@ -559,6 +562,10 @@ namespace Tweakaroo
             chat.Children.Add(Chips(() => S.Layout, v => { S.Layout = v; Studio.Sync(); }));
             chat.Children.Add(Dial("Lines fade after", () => S.Fade, v => { S.Fade = v; Studio.Save(); }, 0, 120, step: 5, unit: "s"));
             chat.Children.Add(Switch("Clicks pass through the chat", "Turn off to drag the chat somewhere else and resize it from its corner.", () => S.ChatClickThrough, v => { S.ChatClickThrough = v; S.ChatOn = false; Studio.Sync(); S.ChatOn = true; Studio.Sync(); }));
+
+            var hidePerson = ChatFilters(p);
+            live = LiveStatus(p, hidePerson);
+            live();
 
             var tile = Card(p, "Screen tile (Screen + face)");
             tile.Children.Add(Switch("Show a live view of another screen or a window", "A movable tile you can resize from its corner, to sit next to your camera so one stream shows a second screen and your face. Right-click the tile to change what it shows.", () => S.TileOn, v => { S.TileOn = v; Studio.Sync(); }));
@@ -691,6 +698,117 @@ namespace Tweakaroo
         }
 
         // ================================================================ building blocks
+
+        /// The "Chat filters" card. Returns the action that hides a person, for the Live status card.
+        static Action<string> ChatFilters(StackPanel p, Func<StackPanel, string, StackPanel> card)
+        {
+            var S = Studio.S;
+            S.HiddenPeople ??= new(); S.HiddenWords ??= new();
+            void Changed() { Studio.Save(); ChatFeed.RulesChanged(); }
+
+            var c = card(p, "Chat filters");
+            c.Children.Add(Sub("These only change your screen. Nobody is banned or told."));
+
+            // A box to type in, and under it what is hidden now with a button to undo each one.
+            Action<string> Entry(string label, string detail, List<string> all, string undo, Func<string, string> same)
+            {
+                var box = Field(label, "");
+                var rows = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
+                void Fill()
+                {
+                    rows.Children.Clear();
+                    foreach (var item in all.ToList())
+                        rows.Children.Add(Row(Button(undo, () => { all.Remove(item); Fill(); Changed(); }), Text(item)));
+                }
+                void AddItem(string text)
+                {
+                    text = (text ?? "").Trim();
+                    if (same(text).Length == 0 || all.Any(x => same(x) == same(text))) return;
+                    all.Add(text); Fill(); Changed();
+                }
+                box.Item2.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AddItem(box.Item2.Text); box.Item2.Text = ""; } };
+                c.Children.Add(box.Item1); c.Children.Add(Sub(detail)); c.Children.Add(rows);
+                Fill();
+                return AddItem;
+            }
+
+            var person = Entry("Hide a person (Enter)", "Their messages disappear from your chat.", S.HiddenPeople, "Bring back", ChatRules.Key);
+            Entry("Hide words (Enter)", "Messages with this word or phrase don't show. Whole words only.", S.HiddenWords, "Remove", x => (x ?? "").Trim().ToLowerInvariant());
+            c.Children.Add(Dial("Slow mode", () => S.ChatSlow, v => { S.ChatSlow = v; Studio.Save(); }, 0, 60, step: 1, unit: "s"));
+            c.Children.Add(Sub("Each person shows at most once in this many seconds; their other messages in between are skipped. 0 is off."));
+            c.Children.Add(Dial("Chat delay", () => S.ChatDelay, v => { S.ChatDelay = v; Changed(); }, 0, 30, step: 1, unit: "s"));
+            c.Children.Add(Sub("Messages wait this long before they show, so you can hide one first. 0 is off."));
+            c.Children.Add(Switch("Subscribers and moderators only", "Works where the site says who they are. If it doesn't say, everyone shows.", () => S.MembersOnly, v => { S.MembersOnly = v; Changed(); }));
+            c.Children.Add(Switch("Show the stream's chat rules", "A small line such as Slow mode or Followers only, when the stream has it on.", () => S.ShowRules, v => { S.ShowRules = v; Studio.Sync(); }));
+            return person;
+        }
+
+        Action<string> ChatFilters(StackPanel p) => ChatFilters(p, Card);
+
+        /// The "Live status" card. Returns the action that brings it up to date.
+        Action LiveStatus(StackPanel p, Action<string> hidePerson)
+        {
+            var S = Studio.S;
+            var c = Card(p, "Live status");
+            var on = Text(""); on.FontWeight = FontWeights.SemiBold;
+            var state = Sub(""); var counts = Text(""); var rules = Text(""); var viewers = Text("");
+            counts.Margin = rules.Margin = viewers.Margin = new Thickness(0, 4, 0, 0);
+            c.Children.Add(on); c.Children.Add(state);
+            c.Children.Add(counts); c.Children.Add(Sub("Messages since the last connect."));
+            c.Children.Add(rules);
+            if (S.Source == ChatSource.LiveVideo)
+            {
+                c.Children.Add(Switch("Viewer count", "Checked once a minute with your key, which uses a little of its daily allowance.", () => S.ShowViewers, v => { S.ShowViewers = v; if (!v) ChatFeed.Viewers = null; Studio.Save(); viewers.Visibility = v ? Visibility.Visible : Visibility.Collapsed; }));
+                c.Children.Add(viewers);
+                viewers.Visibility = S.ShowViewers ? Visibility.Visible : Visibility.Collapsed;
+            }
+            var rows = new StackPanel { Background = Brushes.Transparent, Margin = new Thickness(0, 6, 0, 0) };
+            c.Children.Add(rows);
+            var shown = new List<(ChatLine line, bool waiting)>();
+
+            void Fill()
+            {
+                // Under the pointer nothing moves, so a click always lands on the line it was meant for.
+                if (rows.IsMouseOver) return;
+                var now = ChatFeed.Waiting.AsEnumerable().Reverse().Select(l => (l, true))
+                    .Concat(ChatFeed.Lines.Reverse().Where(l => !l.Own).Select(l => (l, false))).Take(8).ToList();
+                if (now.SequenceEqual(shown)) return;
+                shown = now;
+                rows.Children.Clear();
+                foreach (var (l, waits) in now)
+                {
+                    var tb = Text("");
+                    tb.TextWrapping = TextWrapping.NoWrap; tb.TextTrimming = TextTrimming.CharacterEllipsis; tb.VerticalAlignment = VerticalAlignment.Center;
+                    if (waits) tb.Inlines.Add(new System.Windows.Documents.Run("waiting  ") { Foreground = DimBrush, FontSize = 11 });
+                    tb.Inlines.Add(new System.Windows.Documents.Run(l.Name + "  ") { FontWeight = FontWeights.Bold });
+                    tb.Inlines.Add(new System.Windows.Documents.Run(l.Text));
+                    var both = new StackPanel { Orientation = Orientation.Horizontal };
+                    var row = Row(both, tb);
+                    row.Tag = l;
+                    both.Children.Add(Button("Hide message", () => { ChatFeed.HideLine(l); Off(row); }));
+                    both.Children.Add(Button("Hide person", () =>
+                    {
+                        hidePerson(l.Name);
+                        foreach (FrameworkElement r in rows.Children) if (r.Tag is ChatLine x && ChatFeed.Rules.Hides(x)) Off(r);
+                    }));
+                    rows.Children.Add(row);
+                }
+            }
+            static void Off(FrameworkElement row) { row.IsEnabled = false; row.Opacity = 0.35; }
+            rows.MouseLeave += (_, _) => Fill();
+
+            return () =>
+            {
+                on.Text = ChatFeed.Connected ? "Chat is connected" : "Chat is not connected";
+                state.Text = ChatFeed.State;
+                counts.Text = $"{ChatFeed.Received} in · {ChatFeed.Hidden} hidden · {ChatFeed.Waiting.Count} waiting";
+                var n = ChatFeed.Room.Notice;
+                rules.Text = "The stream's chat rules: " + n;
+                rules.Visibility = n.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                viewers.Text = ChatFeed.Viewers is int v ? $"{v:N0} watching" : "Not known";
+                Fill();
+            };
+        }
 
         StackPanel Card(StackPanel parent, string title)
         {

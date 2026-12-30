@@ -535,6 +535,60 @@ enum DevTools {
         // The first-run question keeps the agreed adults-only wording and is never shown in a check.
         need(AgeWords.tick == "I am 18 or older" && AgeWords.statement.contains("18 and older") && AgeWords.rule.contains("at least 18 years old"), "adults-only wording changed")
 
+        // Chat filters: what is hidden, delayed and removed. A feed of its own; nothing connects or shows.
+        do {
+            let t0 = Date()
+            func set(_ change: (inout StudioSettings) -> Void) -> StudioSettings { var s = StudioSettings(); change(&s); return s }
+            func say(_ who: String, _ text: String, id: String = "", member: Bool? = nil) -> ChatLine {
+                var l = ChatLine(name: who, text: text, hue: 0); l.messageID = id; l.login = who.lowercased(); l.userID = "u-" + who; l.member = member; return l
+            }
+            let f = ChatFeed()
+            f.arrive(say("Ann", "hello"), now: t0)
+            f.arrive(say("Ann", "again"), now: t0)
+            need(f.lines.map(\.text) == ["hello", "again"] && f.hidden == 0, "chat with every filter off does not show everything")
+            f.rulesChanged(set { $0.chatPeople = ["@ANN"] })
+            f.arrive(say("Ann", "back"), now: t0)
+            f.arrive(say("Bo", "hi"), now: t0)
+            need(f.lines.map(\.text) == ["hi"] && f.hidden == 1, "hiding a person leaves \(f.lines.map(\.text))")
+            f.post("ann", "typed here")
+            need(f.lines.last?.text == "typed here", "your own typed line is filtered")
+            need(ChatRules.has("cat", in: "My CAT!") && !ChatRules.has("cat", in: "category") && ChatRules.has("bad word", in: "a bad, word"), "hidden words are not matched as whole words")
+            let g = ChatFeed()
+            g.rulesChanged(set { $0.chatSlow = 5 })
+            for (s, w) in [(0.0, "a"), (2, "b"), (6, "c")] { g.arrive(say("Ann", w), now: t0 + s) }
+            g.arrive(say("Bo", "d"), now: t0 + 6)
+            need(g.lines.map(\.text) == ["a", "c", "d"], "slow mode shows \(g.lines.map(\.text))")
+            let h = ChatFeed()
+            h.rulesChanged(set { $0.chatDelay = 10 })
+            h.arrive(say("Ann", "one", id: "1"), now: t0); h.arrive(say("Bo", "two", id: "2"), now: t0 + 1)
+            h.release(now: t0 + 5)
+            need(h.lines.isEmpty && h.waiting.count == 2, "a delayed message shows early")
+            h.handleIRC("@target-msg-id=2 :server CLEARMSG #room :two")
+            h.release(now: t0 + 11)
+            need(h.lines.map(\.text) == ["one"] && h.waiting.isEmpty, "a delayed message is lost, or a removed one still shows")
+            need(h.lines.first?.time == t0 + 11, "a delayed message is timed from when it arrived, so it would fade early")
+            h.disconnect()
+            let k = ChatFeed()
+            k.rulesChanged(set { $0.chatMembersOnly = true })
+            k.arrive(say("Ann", "no", member: false)); k.arrive(say("Bo", "yes", member: true)); k.arrive(say("Cy", "unknown"))
+            need(k.lines.map(\.text) == ["yes", "unknown"], "subscribers only shows \(k.lines.map(\.text))")
+            let m = ChatFeed()
+            m.handleIRC("@badges=;color=;display-name=Ann;id=9;mod=0;subscriber=0;user-id=7 :ann!ann@ann.server PRIVMSG #room :hello there")
+            need(m.lines.first?.messageID == "9" && m.lines.first?.login == "ann" && m.lines.first?.member == false, "a chat line's sender or role is misread")
+            m.handleIRC("@emote-only=0;followers-only=10;r9k=0;slow=30;subs-only=0 :server ROOMSTATE #room")
+            m.handleIRC("@slow=0 :server ROOMSTATE #room")
+            need(m.notice == "Followers only (10 min)", "chat rules read as '\(m.notice)'")
+            m.handleIRC("@target-user-id=7 :server CLEARCHAT #room :ann")
+            need(m.lines.isEmpty, "a banned person's messages stay on screen")
+            m.handleVideo(["id": "v1", "snippet": ["type": "textMessageEvent", "displayMessage": "hey"], "authorDetails": ["displayName": "Di", "channelId": "c1", "isChatModerator": true]])
+            need(m.lines.first?.member == true, "a moderator on the video site is misread")
+            m.handleVideo(["id": "v2", "snippet": ["type": "messageDeletedEvent", "messageDeletedDetails": ["deletedMessageId": "v1"]]])
+            need(m.lines.isEmpty, "a deleted message on the video site stays on screen")
+            let kept = try? JSONDecoder().decode(StudioSettings.self, from: JSONEncoder().encode(set { $0.chatPeople = ["Ann"]; $0.chatSlow = 4; $0.chatFolded = true }))
+            need(kept?.chatPeople == ["Ann"] && kept?.chatSlow == 4 && kept?.chatFolded == true, "chat filters are not saved")
+            need((try? JSONDecoder().decode(StudioSettings.self, from: Data("{}".utf8))) == StudioSettings(), "older settings without chat filters do not load")
+        }
+
         // Menus: everything that was in the menu bar bolt before is still there, and the keys work.
         let menus = (NSApp.delegate as? AppDelegate)?.menuInventory() ?? []
         for line in menus { print("menu: " + line) }

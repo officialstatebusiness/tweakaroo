@@ -40,6 +40,17 @@ struct StudioSettings: Codable, Equatable {
     var chatWidth = 320.0
     var chatHeight = 420.0
     var chatFont = 13.0
+    /// What you choose not to see in the chat (on this screen only; nobody is banned or told).
+    var chatPeople: [String] = []
+    var chatWords: [String] = []
+    /// Seconds between two messages from the same person (0 = off).
+    var chatSlow = 0.0
+    /// Seconds a message waits before it shows (0 = off).
+    var chatDelay = 0.0
+    var chatMembersOnly = false
+    var chatNotice = false
+    var chatViewers = false
+    var chatFolded = false
     var recRes = RecRes.r1080
     var recFPS = RecFPS.f30
     var codec = RecCodec.h264
@@ -65,6 +76,9 @@ struct StudioSettings: Codable, Equatable {
         chatServer = d.value(.chatServer, or: chatServer); chatChannel = d.value(.chatChannel, or: chatChannel)
         chatSource = d.value(.chatSource, or: chatServer.isEmpty ? .none : .custom); chatKey = d.value(.chatKey, or: chatKey)
         chatWidth = d.value(.chatWidth, or: chatWidth); chatHeight = d.value(.chatHeight, or: chatHeight); chatFont = d.value(.chatFont, or: chatFont)
+        chatPeople = d.value(.chatPeople, or: chatPeople); chatWords = d.value(.chatWords, or: chatWords)
+        chatSlow = d.value(.chatSlow, or: chatSlow); chatDelay = d.value(.chatDelay, or: chatDelay); chatMembersOnly = d.value(.chatMembersOnly, or: chatMembersOnly)
+        chatNotice = d.value(.chatNotice, or: chatNotice); chatViewers = d.value(.chatViewers, or: chatViewers); chatFolded = d.value(.chatFolded, or: chatFolded)
         recRes = d.value(.recRes, or: recRes); recFPS = d.value(.recFPS, or: recFPS); codec = d.value(.codec, or: codec)
         systemAudio = d.value(.systemAudio, or: systemAudio); mic = d.value(.mic, or: mic); micID = d.value(.micID, or: micID); cursor = d.value(.cursor, or: cursor)
         recMirror = d.value(.recMirror, or: recMirror); recMirrorSize = d.value(.recMirrorSize, or: recMirrorSize); recMirrorFade = d.value(.recMirrorFade, or: recMirrorFade)
@@ -124,9 +138,11 @@ final class Studio: ObservableObject {
                 chatWindow = ChatWindow(s)
                 chatWindow?.setEditing(editing)
                 chatWindow?.orderFrontRegardless()
-            } else if old.map({ $0.chatWidth != s.chatWidth || $0.chatHeight != s.chatHeight }) ?? false {
+            } else if old.map({ $0.chatWidth != s.chatWidth || $0.chatHeight != s.chatHeight || $0.chatFolded != s.chatFolded }) ?? false {
                 chatWindow?.resize(s)
             }
+            if let old, old.chatFolded != s.chatFolded { ChatFeed.shared.sinceFold = 0 }
+            if let old, ChatRules(old) != ChatRules(s) { ChatFeed.shared.rulesChanged(s) }
             if old == nil || !old!.chatOn || old!.chatSource != s.chatSource {
                 chatTyping?.cancel(); chatTyping = nil
                 ChatFeed.shared.connect(s)
@@ -520,7 +536,16 @@ struct ChatLine: Identifiable, Equatable {
     let hue: Double
     /// The colour the sender picked on their platform, when it says.
     var color: RGB? = nil
-    let time = Date()
+    /// The site's own ids, so a message its moderators remove can be found again.
+    var messageID = ""
+    var userID = ""
+    var login = ""
+    /// Subscriber, moderator or the channel's owner. Nil when the site doesn't say.
+    var member: Bool? = nil
+    /// Typed in Studio by you: never filtered, delayed or removed.
+    var own = false
+    /// When it arrived; for a delayed message, when it was shown.
+    var time = Date()
 
     var nameColor: Color { color?.color ?? Color(hue: hue, saturation: 0.6, brightness: 1) }
 }
@@ -532,13 +557,72 @@ enum ChatSource: String, Codable, Option {
     var label: String { switch self { case .liveStream: return "Live-stream site"; case .liveVideo: return "Live video site"; case .custom: return "Custom server"; case .none: return "Typed here only" } }
 }
 
+/// What you chose not to see. Only decides; the feed does the hiding.
+struct ChatRules: Equatable {
+    var people: Set<String> = []
+    var words: [String] = []
+    var slow = 0.0
+    var delay = 0.0
+    var membersOnly = false
+
+    init(_ s: StudioSettings) {
+        people = Set(s.chatPeople.map(ChatRules.key).filter { !$0.isEmpty })
+        words = s.chatWords.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        slow = max(0, s.chatSlow)
+        delay = max(0, s.chatDelay)
+        membersOnly = s.chatMembersOnly
+    }
+
+    /// The same person whether typed as "Name", "name" or "@name".
+    static func key(_ name: String) -> String {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return n.hasPrefix("@") ? String(n.dropFirst()) : n
+    }
+
+    /// Lower case, no accents, and only letters and digits with single spaces round each word.
+    static func plain(_ text: String) -> String {
+        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        return " " + folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ") + " "
+    }
+
+    /// Whole words only, so hiding "cat" leaves "category" alone. Symbols, and scripts written
+    /// without spaces, are looked for anywhere in the message.
+    static func has(_ word: String, in text: String) -> Bool {
+        let w = plain(word)
+        if w.allSatisfy({ $0 == " " }) || word.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) {
+            return text.range(of: word, options: .caseInsensitive) != nil
+        }
+        return plain(text).contains(w)
+    }
+
+    func hides(_ l: ChatLine) -> Bool {
+        if l.own { return false }
+        if !people.isEmpty, people.contains(ChatRules.key(l.name)) || people.contains(ChatRules.key(l.login)) { return true }
+        if membersOnly, l.member == false { return true }
+        return words.contains { ChatRules.has($0, in: l.text) }
+    }
+}
+
 /// Reads live chat. Each platform's messages are turned into the same simple lines for the overlay.
 final class ChatFeed: ObservableObject {
     static let shared = ChatFeed()
     @Published var lines: [ChatLine] = []
     @Published var state = "Not connected"
     @Published var connected = false
+    /// Messages held back by the chat delay, oldest first.
+    @Published private(set) var waiting: [ChatLine] = []
+    /// Since the last connect: messages that came in, and how many your filters hid.
+    @Published private(set) var received = 0
+    @Published private(set) var hidden = 0
+    /// The rules the stream's own chat has on, as the site sends them.
+    @Published private(set) var room: [String: String] = [:]
+    @Published private(set) var viewers: Int?
+    /// New lines since the chat was folded.
+    @Published var sinceFold = 0
 
+    private var rules = ChatRules(StudioSettings())
+    private var lastSeen: [String: Date] = [:]
+    private var waker: Timer?
     private var task: URLSessionWebSocketTask?
     private var pruner: Timer?
     private var poller: Task<Void, Never>?
@@ -550,11 +634,14 @@ final class ChatFeed: ObservableObject {
     /// Connects afresh (settings changed, chat switched on, or Reconnect pressed).
     func connect(_ s: StudioSettings) {
         drops = 0
+        clearWaiting()
+        received = 0; hidden = 0
+        rules = ChatRules(s)
         open(s)
     }
 
     private func open(_ s: StudioSettings) {
-        disconnect()
+        hangUp()
         generation += 1
         source = s.chatSource
         let chan = s.chatChannel.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -566,7 +653,7 @@ final class ChatFeed: ObservableObject {
             let name = chan.lowercased().replacingOccurrences(of: "https://www.twitch.tv/", with: "").replacingOccurrences(of: "twitch.tv/", with: "")
                 .trimmingCharacters(in: CharacterSet(charactersIn: "#/ "))
             // Anonymous read-only login: the platform accepts any "justinfan" name without a password.
-            openSocket("wss://irc-ws.chat.twitch.tv:443", hello: ["CAP REQ :twitch.tv/tags", "PASS SCHMOOPIIE", "NICK justinfan\(Int.random(in: 10000...99999))", "JOIN #\(name)"])
+            openSocket("wss://irc-ws.chat.twitch.tv:443", hello: ["CAP REQ :twitch.tv/tags twitch.tv/commands", "PASS SCHMOOPIIE", "NICK justinfan\(Int.random(in: 10000...99999))", "JOIN #\(name)"])
             state = "Connecting to \(name)…"
         case .custom:
             let addr = s.chatServer.trimmingCharacters(in: .whitespaces)
@@ -582,12 +669,21 @@ final class ChatFeed: ObservableObject {
     }
 
     func disconnect() {
+        hangUp()
+        clearWaiting()
+    }
+
+    /// Ends the connection. Messages still waiting out the delay are kept: a dropped connection that
+    /// is being tried again must not lose them.
+    private func hangUp() {
         generation += 1                 // anything still on its way from the old connection is ignored
         task?.cancel(with: .goingAway, reason: nil)
         task = nil
         poller?.cancel()
         poller = nil
         connected = false
+        room = [:]
+        viewers = nil
         state = "Not connected"
     }
 
@@ -636,7 +732,7 @@ final class ChatFeed: ObservableObject {
     }
 
     /// IRC lines, with optional "@key=value;…" tags in front (display names and colours).
-    private func handleIRC(_ raw: String) {
+    func handleIRC(_ raw: String) {
         var line = raw
         var tags: [String: String] = [:]
         if line.hasPrefix("@"), let sp = line.firstIndex(of: " ") {
@@ -651,19 +747,47 @@ final class ChatFeed: ObservableObject {
             return
         }
         let parts = line.split(separator: " ", maxSplits: 3)
-        if parts.count >= 2, parts[1] == "366" || parts[1] == "JOIN" || parts[1] == "ROOMSTATE" {
+        if parts.count >= 2, parts[1] == "ROOMSTATE" {
+            // The first one lists every rule; later ones only what changed.
+            for k in ["slow", "followers-only", "subs-only", "emote-only", "r9k"] { if let v = tags[k] { room[k] = v } }
+        }
+        // Removed by the stream's moderators: off this screen too.
+        if parts.count >= 2, parts[1] == "CLEARMSG", let id = tags["target-msg-id"] {
+            takeOut { $0.messageID == id }
+            return
+        }
+        if parts.count >= 2, parts[1] == "CLEARCHAT" {
+            if parts.count == 4 {
+                let who = parts[3].hasPrefix(":") ? String(parts[3].dropFirst()) : String(parts[3])
+                let id = tags["target-user-id"] ?? ""
+                takeOut { ChatRules.key($0.login) == ChatRules.key(who) || (!id.isEmpty && $0.userID == id) }
+            } else {
+                takeOut { _ in true }
+            }
+            return
+        }
+        if parts.count >= 2, parts[1] == "366" || parts[1] == "JOIN" || (parts[1] == "ROOMSTATE" && !connected) {
             let room = parts.count > 3 ? String(parts[3].split(separator: " ").first ?? "") : ""
-            DispatchQueue.main.async { self.connected = true; self.drops = 0; self.state = "Connected\(room.isEmpty ? "" : " to " + room)" }
+            connected = true; drops = 0; state = "Connected\(room.isEmpty ? "" : " to " + room)"
         }
         if parts.count >= 2, parts[1] == "NOTICE", line.lowercased().contains("login") {
             DispatchQueue.main.async { self.state = "The server refused the login." }
         }
         guard parts.count == 4, parts[1] == "PRIVMSG" else { return }
-        let nick = tags["display-name"].flatMap { $0.isEmpty ? nil : $0 } ?? parts[0].dropFirst().split(separator: "!").first.map(String.init) ?? "someone"
+        let login = parts[0].dropFirst().split(separator: "!").first.map(String.init) ?? ""
+        let nick = tags["display-name"].flatMap { $0.isEmpty ? nil : $0 } ?? (login.isEmpty ? "someone" : login)
         var body = String(parts[3])
         if body.hasPrefix(":") { body.removeFirst() }
         let color = tags["color"].flatMap(PaletteW.rgb)
-        DispatchQueue.main.async { self.post(nick, body, color: color) }
+        var l = ChatFeed.line(nick, body, color: color)
+        l.messageID = tags["id"] ?? ""
+        l.userID = tags["user-id"] ?? ""
+        l.login = login
+        if tags["mod"] != nil || tags["subscriber"] != nil || tags["badges"] != nil {
+            let badges = tags["badges"] ?? ""
+            l.member = tags["mod"] == "1" || tags["subscriber"] == "1" || ["broadcaster", "moderator", "subscriber", "founder"].contains { badges.contains($0) }
+        }
+        arrive(l)
     }
 
     // MARK: Live video site (official API, your key)
@@ -698,11 +822,12 @@ final class ChatFeed: ObservableObject {
                 await MainActor.run { if gen == self?.generation { self?.state = "That video has no live chat right now (is the stream live?)." } }
                 return
             }
-            await MainActor.run { if gen == self?.generation { self?.connected = true; self?.state = "Connected to the live chat" } }
+            await MainActor.run { if gen == self?.generation { self?.connected = true; self?.state = "Connected to the live chat"; self?.viewers = ChatFeed.viewerCount(info) } }
+            var counted = Date()
             var page = ""
             var first = true
             while !Task.isCancelled {
-                let r = await get(base + "liveChat/messages?liveChatId=\(chatID)&part=snippet,authorDetails&maxResults=200&key=\(key)" + (page.isEmpty ? "" : "&pageToken=\(page)"))
+                let r = await get(base + "liveChat/messages?liveChatId=\(chatID)&part=id,snippet,authorDetails&maxResults=200&key=\(key)" + (page.isEmpty ? "" : "&pageToken=\(page)"))
                 if let err = (r?["error"] as? [String: Any])?["message"] as? String {
                     await MainActor.run { if gen == self?.generation { self?.connected = false; self?.state = "The video site said: \(err)" } }
                     return
@@ -711,26 +836,143 @@ final class ChatFeed: ObservableObject {
                 let msgs = (r?["items"] as? [[String: Any]]) ?? []
                 // On the first read, show only the last few messages instead of the whole history.
                 for m in (first ? Array(msgs.suffix(8)) : msgs) {
-                    let name = (m["authorDetails"] as? [String: Any])?["displayName"] as? String ?? "someone"
-                    let text = (m["snippet"] as? [String: Any])?["displayMessage"] as? String ?? ""
-                    if !text.isEmpty { await MainActor.run { if gen == self?.generation { self?.post(name, text) } } }
+                    await MainActor.run { if gen == self?.generation { self?.handleVideo(m) } }
                 }
                 first = false
+                // The viewer count, once a minute and only when asked for: each look uses a little of the key's daily allowance.
+                let count = await MainActor.run { gen == self?.generation && Studio.shared.s.chatViewers }
+                if count, Date().timeIntervalSince(counted) >= 60 {
+                    counted = Date()
+                    if let v = await get(base + "videos?part=liveStreamingDetails&id=\(video)&key=\(key)"), v["error"] == nil {
+                        await MainActor.run { if gen == self?.generation { self?.viewers = ChatFeed.viewerCount(v) } }
+                    }
+                }
                 let wait = max(2000, (r?["pollingIntervalMillis"] as? Int) ?? 5000)
                 try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000)
             }
         }
     }
 
+    static func viewerCount(_ info: [String: Any]?) -> Int? {
+        let d = (info?["items"] as? [[String: Any]])?.first?["liveStreamingDetails"] as? [String: Any]
+        return (d?["concurrentViewers"] as? String).flatMap(Int.init) ?? d?["concurrentViewers"] as? Int
+    }
+
+    /// One item from the video site: a message, or news that one was removed.
+    func handleVideo(_ m: [String: Any]) {
+        let snippet = m["snippet"] as? [String: Any] ?? [:]
+        let id = m["id"] as? String ?? ""
+        switch snippet["type"] as? String {
+        case "messageDeletedEvent":
+            if let gone = (snippet["messageDeletedDetails"] as? [String: Any])?["deletedMessageId"] as? String { takeOut { $0.messageID == gone } }
+            return
+        case "tombstone":
+            if !id.isEmpty { takeOut { $0.messageID == id } }
+            return
+        case "userBannedEvent":
+            let who = (snippet["userBannedDetails"] as? [String: Any])?["bannedUserDetails"] as? [String: Any]
+            if let channel = who?["channelId"] as? String { takeOut { $0.userID == channel } }
+            return
+        case "sponsorOnlyModeStartedEvent": room["subs-only"] = "1"
+        case "sponsorOnlyModeEndedEvent": room["subs-only"] = "0"
+        default: break
+        }
+        guard let text = snippet["displayMessage"] as? String, !text.isEmpty else { return }
+        let author = m["authorDetails"] as? [String: Any] ?? [:]
+        var l = ChatFeed.line(author["displayName"] as? String ?? "someone", text)
+        l.messageID = id
+        l.userID = author["channelId"] as? String ?? ""
+        let roles = ["isChatOwner", "isChatModerator", "isChatSponsor"].compactMap { author[$0] as? Bool }
+        if !roles.isEmpty { l.member = roles.contains(true) }
+        arrive(l)
+    }
+
     // MARK: Lines
 
+    /// The stream's own chat rules in a few words, or nothing.
+    var notice: String {
+        var out: [String] = []
+        if let n = room["slow"].flatMap(Int.init), n > 0 { out.append("Slow mode (\(n)s)") }
+        if let n = room["followers-only"].flatMap(Int.init), n >= 0 { out.append(n > 0 ? "Followers only (\(n) min)" : "Followers only") }
+        if room["subs-only"] == "1" { out.append("Subscribers only") }
+        if room["emote-only"] == "1" { out.append("Emotes only") }
+        if room["r9k"] == "1" { out.append("No repeated messages") }
+        return out.joined(separator: " · ")
+    }
+
     /// A stable colour per name, unless the sender picked one.
-    func post(_ name: String, _ text: String, color: RGB? = nil) {
+    private static func line(_ name: String, _ text: String, color: RGB? = nil) -> ChatLine {
         var h: UInt64 = 1469598103934665603
         for b in name.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
-        lines.append(ChatLine(name: name, text: text, hue: Double(h % 360) / 360, color: color))
+        return ChatLine(name: name, text: text, hue: Double(h % 360) / 360, color: color)
+    }
+
+    /// A line typed on this Mac: shown at once, whatever the filters say.
+    func post(_ name: String, _ text: String, color: RGB? = nil) {
+        var l = ChatFeed.line(name, text, color: color)
+        l.own = true
+        show([l])
+    }
+
+    /// A message from the stream: filtered, then shown now or after the delay.
+    func arrive(_ message: ChatLine, now: Date = Date()) {
+        var l = message
+        l.time = now
+        received += 1
+        if rules.hides(l) { hidden += 1; return }
+        if rules.slow > 0 {
+            let who = l.userID.isEmpty ? ChatRules.key(l.name) : l.userID
+            if let last = lastSeen[who], (0..<rules.slow).contains(now.timeIntervalSince(last)) { hidden += 1; return }
+            lastSeen[who] = now
+            if lastSeen.count > 500 { lastSeen = lastSeen.filter { (0..<rules.slow).contains(now.timeIntervalSince($0.value)) } }
+        }
+        guard rules.delay > 0 else { show([l]); return }
+        waiting.append(l)
+        if waiting.count > 600 { waiting.removeFirst(waiting.count - 600) }
+        if waker == nil { release(now: now) }
+    }
+
+    /// Shows the messages whose wait is over, and sleeps until the next one is due.
+    func release(now: Date = Date()) {
+        waker?.invalidate(); waker = nil
+        let due = waiting.prefix { !(0..<rules.delay).contains(now.timeIntervalSince($0.time)) }.map { l in var l = l; l.time = now; return l }
+        if !due.isEmpty { waiting.removeFirst(due.count); show(due) }
+        guard let next = waiting.first else { return }
+        let t = Timer(timeInterval: max(0.05, rules.delay - now.timeIntervalSince(next.time)), repeats: false) { [weak self] _ in
+            self?.waker = nil
+            self?.release()
+        }
+        RunLoop.main.add(t, forMode: .common)
+        waker = t
+    }
+
+    private func clearWaiting() {
+        waker?.invalidate(); waker = nil
+        if !waiting.isEmpty { waiting = [] }
+        lastSeen = [:]
+    }
+
+    private func show(_ new: [ChatLine]) {
+        lines += new
         if lines.count > 60 { lines.removeFirst(lines.count - 60) }
+        if Studio.shared.s.chatFolded { sinceFold += new.count }
         startPruner()
+    }
+
+    /// Takes messages off the screen and out of the wait. Your own typed lines stay.
+    private func takeOut(_ gone: (ChatLine) -> Bool) {
+        if lines.contains(where: { !$0.own && gone($0) }) { lines.removeAll { !$0.own && gone($0) } }
+        if waiting.contains(where: gone) { waiting.removeAll(where: gone) }
+    }
+
+    /// Removes one message from this screen.
+    func remove(_ id: UUID) { takeOut { $0.id == id } }
+
+    /// The filters were changed: they count for what is already showing too.
+    func rulesChanged(_ s: StudioSettings) {
+        rules = ChatRules(s)
+        takeOut(rules.hides)
+        release()
     }
 
     /// How long a line stays: bubbles 12 seconds, floating text 20; the column keeps its last 60 lines.
@@ -771,10 +1013,12 @@ final class ChatWindow: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         contentView = ClickThroughHost(rootView: ChatOverlay().environmentObject(ChatFeed.shared).environmentObject(Studio.shared).environmentObject(AppState.shared))
         setFrameAutosaveName("TweakarooChat")
+        resize(s)       // the remembered place may be from when the chat was folded (or not)
         // The chat lets clicks through except while arranging, so the grip works in Arrange mode.
         let grip = ResizeGrip.attach(to: self)
-        grip.constrain = { CGSize(width: max(160, min(1600, $0.width)).rounded(), height: max(120, min(1600, $0.height)).rounded()) }
+        grip.constrain = { Studio.shared.s.chatFolded ? ChatWindow.size(Studio.shared.s) : CGSize(width: max(160, min(1600, $0.width)).rounded(), height: max(120, min(1600, $0.height)).rounded()) }
         grip.finished = { size in
+            guard !Studio.shared.s.chatFolded else { return }     // the bar's size is not the chat's
             Studio.shared.s.chatWidth = Double(size.width)
             Studio.shared.s.chatHeight = Double(size.height)
         }
@@ -788,11 +1032,16 @@ final class ChatWindow: NSPanel {
         isMovableByWindowBackground = on
     }
 
+    static let barHeight = 40.0
+    static func size(_ s: StudioSettings) -> CGSize { CGSize(width: s.chatWidth, height: s.chatFolded ? barHeight : s.chatHeight) }
+
+    /// The top edge stays where it is.
     func resize(_ s: StudioSettings) {
         var f = frame
-        guard abs(f.width - s.chatWidth) > 0.5 || abs(f.height - s.chatHeight) > 0.5 else { return }
-        f.origin.y += f.height - s.chatHeight
-        f.size = CGSize(width: s.chatWidth, height: s.chatHeight)
+        let size = ChatWindow.size(s)
+        guard abs(f.width - size.width) > 0.5 || abs(f.height - size.height) > 0.5 else { return }
+        f.origin.y += f.height - size.height
+        f.size = size
         setFrame(f, display: true)
     }
 
@@ -807,10 +1056,23 @@ struct ChatOverlay: View {
     var body: some View {
         let s = state.fx.skin.style(state.fx.colorA, state.fx.colorB)
         let size = studio.s.chatFont
+        let notice = studio.s.chatNotice ? feed.notice : ""
         Group {
-            if studio.s.layout == .column {
+            if studio.s.chatFolded {
+                HStack(spacing: 8) {
+                    Text(s.title("Chat")).font(s.font(11, .bold)).kerning(1.2).foregroundStyle(s.dim)
+                    if feed.sinceFold > 0 { Text("\(feed.sinceFold) new").font(s.font(11, .bold)).foregroundStyle(s.accent) }
+                    Spacer(minLength: 0)
+                    if !notice.isEmpty { Text(notice).font(s.font(10, .regular)).foregroundStyle(s.dim) }
+                }
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .skinned(s)
+            } else if studio.s.layout == .column {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(s.title("Chat")).font(s.font(11, .bold)).kerning(1.2).foregroundStyle(s.dim).padding(.bottom, 6)
+                    if !notice.isEmpty { Text(notice).font(s.font(size * 0.85, .regular)).foregroundStyle(s.dim).padding(.bottom, 6) }
                     ScrollViewReader { proxy in
                         ScrollView(showsIndicators: false) {
                             VStack(alignment: .leading, spacing: 6) {
@@ -841,6 +1103,7 @@ struct ChatOverlay: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
+                    if !notice.isEmpty { Text(notice).font(s.font(size * 0.85, .semibold)).foregroundColor(.white.opacity(0.8)).shadow(color: .black.opacity(0.9), radius: 2, x: 0, y: 1) }
                 }
                 .animation(.easeOut(duration: 0.4), value: feed.lines.count)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -859,6 +1122,7 @@ struct ChatOverlay: View {
                         .skinned(s)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
+                    if !notice.isEmpty { Text(notice).font(s.font(size * 0.85, .regular)).foregroundStyle(s.dim).padding(.horizontal, 12).padding(.vertical, 5).skinned(s) }
                 }
                 .animation(.spring(duration: 0.35), value: feed.lines.count)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

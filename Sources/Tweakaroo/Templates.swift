@@ -202,9 +202,13 @@ final class StreamKit: ObservableObject {
         next.recMirror = now.recMirror; next.recMirrorSize = now.recMirrorSize; next.recMirrorFade = now.recMirrorFade
         next.recMirrorTurn = now.recMirrorTurn; next.recMirrorFrame = now.recMirrorFrame
         if !now.chatKey.isEmpty { next.chatKey = now.chatKey }
+        // Nor may it bring back someone you hid, or change how chat is filtered.
+        next.chatPeople = now.chatPeople; next.chatWords = now.chatWords
+        next.chatSlow = now.chatSlow; next.chatDelay = now.chatDelay; next.chatMembersOnly = now.chatMembersOnly
+        next.chatNotice = now.chatNotice; next.chatViewers = now.chatViewers; next.chatFolded = now.chatFolded
         studio.s = next                           // creates or updates the camera and chat windows
         if let c = l.cam { studio.camWindow?.setFrame(c, display: true) }
-        if let c = l.chat { studio.chatWindow?.setFrame(c, display: true) }
+        if let c = l.chat { studio.chatWindow?.setFrame(c, display: true); studio.chatWindow?.resize(studio.s) }
         if let t = l.tile { ScreenTile.shared.place(t) } else if ScreenTile.shared.on { ScreenTile.shared.on = false }
         frame = l.frame
         TweakStore.shared.message = "Layout: \(l.name). Switch on Arrange in Studio to fine-tune it."

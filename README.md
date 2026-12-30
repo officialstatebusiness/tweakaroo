@@ -68,8 +68,9 @@ every system setting Tweakaroo has changed.
 **Tools**
 
 - **Studio:** your camera on screen with shapes, backgrounds and 14 distortions; a read-only live chat
-  overlay; 5 templates and saved layouts; a screen tile; 3 full-screen scenes such as "Be right back";
-  a stream frame. Studio lays out the screen for streaming software; it doesn't send video itself.
+  overlay that can hide people or words, slow down or delay messages, show only subscribers and
+  moderators, show your chat rules and a live status card, and fold to a small bar; 5 templates and
+  saved layouts; a screen tile; 3 full-screen scenes such as "Be right back"; a stream frame. Studio lays out the screen for streaming software; it doesn't send video itself.
 - **Screen recorder:** system sound and microphone, up to the screen's own resolution, 30 or 60 frames
   a second, H.264 or HEVC. Recordings go to `Movies/Tweakaroo Recordings`.
 - **Lumina:** a small multi-lane video editor with split, trim, slip and ripple delete, 14 distortions,
