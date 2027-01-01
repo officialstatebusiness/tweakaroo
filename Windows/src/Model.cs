@@ -350,7 +350,8 @@ namespace Tweakaroo
             return new T();
         }
 
-        public static void Save<T>(string name, T value)
+        /// False when it could not be written (a full or read-only disk).
+        public static bool Save<T>(string name, T value)
         {
             try
             {
@@ -358,8 +359,9 @@ namespace Tweakaroo
                 var p = Path.Combine(Dir, name);
                 File.WriteAllText(p + ".tmp", JsonSerializer.Serialize(value, Json));
                 File.Move(p + ".tmp", p, true);
+                return true;
             }
-            catch { }
+            catch { return false; }
         }
     }
 }

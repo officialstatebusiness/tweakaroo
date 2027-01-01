@@ -115,7 +115,7 @@ namespace Tweakaroo
                 }
                 handled = true;
             }
-            else if (msg == taskbarCreated) Add("Tweakaroo");   // Explorer restarted: put the icon back
+            else if (msg == taskbarCreated) { Add("Tweakaroo"); DesktopLayer.Rebuild(); }   // Explorer restarted: put the icon and the animated desktop back
             return IntPtr.Zero;
         }
 

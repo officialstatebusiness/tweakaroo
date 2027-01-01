@@ -192,7 +192,7 @@ namespace Tweakaroo
 
         const int Levels = 6;
         ImageSource[,] images;
-        RGB madeFor;
+        (RGB, RGB) madeFor;
         const double CW = 16, CH = 22;
         int[][] cols;
         double[] heads, speeds;
@@ -214,12 +214,12 @@ namespace Tweakaroo
                     var img = new DrawingImage(d); img.Freeze();
                     images[g, l] = img;
                 }
-            madeFor = A;
+            madeFor = (A, B);
         }
 
         public override void Draw(DrawingContext dc, double W, double H, double t)
         {
-            if (images == null || !madeFor.Equals(A)) Build();
+            if (images == null || !madeFor.Equals((A, B))) Build();
             dc.DrawRectangle(Br(Color.FromRgb(1, 4, 10)), null, new Rect(0, 0, W, H));
             int nc = (int)(W / CW) + 1, nr = (int)(H / CH) + 1;
             if (cols == null || cols.Length != nc || cols[0].Length != nr)
@@ -490,8 +490,12 @@ namespace Tweakaroo
         {
             AppState.Changed += Sync;
             Guard.Changed += Sync;
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(new Action(Rebuild));
             Sync();
         }
+
+        /// New windows, for when a screen was added, removed or resized, or Explorer (which holds them) restarted.
+        public static void Rebuild() { Stop(); Sync(); }
 
         public static void Sync()
         {

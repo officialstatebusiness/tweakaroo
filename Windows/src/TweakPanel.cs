@@ -231,7 +231,7 @@ namespace Tweakaroo
         }
 
         /// Goes to a page (and, when a card is named in wantCard, scrolls to it).
-        void GoTo(int i)
+        internal void GoTo(int i)
         {
             quiet = true; search.Text = ""; SelectTab(i); quiet = false;
             Show(i);
@@ -318,13 +318,22 @@ namespace Tweakaroo
                     case 11: SystemTab(p); break;
                 }
             }
-            catch (Exception e) { p.Children.Add(Text("Something went wrong drawing this tab: " + e.Message)); }
+            catch (Exception e) { App.Log(e); p.Children.Add(Text("Something went wrong drawing this tab: " + e.Message)); }
             body.Content = p;
             body.ScrollToTop();
             // Arriving from the search: bring the card that was asked for into view once it is laid out.
             if (wantCard != null && cards.TryGetValue(wantCard, out var target))
                 Dispatcher.BeginInvoke(new Action(() => target.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded);
             wantCard = null;
+        }
+
+        /// The work behind the "Restore everything" button. Returns what could not be put back.
+        internal static System.Collections.Generic.List<string> RestoreEverything()
+        {
+            M.HideIcons = false; M.HideTaskbar = false; SaveMisc();
+            var left = SystemTweaks.RestoreAll();
+            AppState.Apply(Theme.All.First(t => t.Id == "stock"));
+            return left;
         }
 
         void Refresh()
@@ -667,10 +676,8 @@ namespace Tweakaroo
             r.Children.Add(Button("Restore everything", () =>
             {
                 if (!Ask.Confirm("Turn every effect off and put every Windows setting Tweakaroo changed back the way it was?", "Restore")) return;
-                M.HideIcons = false; M.HideTaskbar = false; SaveMisc();
-                SystemTweaks.RestoreAll();
-                AppState.Apply(Theme.All.First(t => t.Id == "stock"));
-                Message("Everything is back to normal.");
+                var left = RestoreEverything();
+                Message(left.Count == 0 ? "Everything is back to normal." : "Windows refused to put these back: " + string.Join(", ", left) + ". Please try again.");
                 Refresh();
             }));
             var q = Card(p, "Other");

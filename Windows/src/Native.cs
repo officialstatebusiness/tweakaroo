@@ -196,14 +196,16 @@ namespace Tweakaroo
             // it fades between wallpapers). Nothing is changed in the shell's files or settings.
             SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(1), 0, 1000, out _);
             SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out _);
-            IntPtr worker = IntPtr.Zero;
+            // Newer Windows 11 keeps it inside Progman. That is looked at first, because there the search below
+            // could pick up some other program's window that happens to have the same class.
+            IntPtr worker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            if (worker != IntPtr.Zero) return worker;
             EnumWindows((top, _) =>
             {
                 if (FindWindowEx(top, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
                     worker = FindWindowEx(IntPtr.Zero, top, "WorkerW", null);
                 return true;
             }, IntPtr.Zero);
-            if (worker == IntPtr.Zero) worker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);   // newer Windows 11 layout
             return worker;
         }
 

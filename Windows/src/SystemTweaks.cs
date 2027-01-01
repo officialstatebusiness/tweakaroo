@@ -21,7 +21,10 @@ namespace Tweakaroo
     public static class SystemTweaks
     {
         static Originals orig = Store.Load<Originals>("originals.json");
-        static void Save() => Store.Save("originals.json", orig);
+        static bool Save() => Store.Save("originals.json", orig);
+
+        /// Forgets what is in memory and reads the file again (for the smoke test).
+        internal static void Reload() => orig = Store.Load<Originals>("originals.json");
 
         // ---- Takeover ----
 
@@ -31,7 +34,7 @@ namespace Tweakaroo
             set
             {
                 orig.TaskbarAutoHide ??= Native.TaskbarAutoHide;
-                Save();
+                if (!Save()) return;     // never change what could not be remembered
                 Native.TaskbarAutoHide = value || orig.TaskbarAutoHide == true;
             }
         }
@@ -42,7 +45,7 @@ namespace Tweakaroo
             set
             {
                 orig.DesktopIcons ??= Native.DesktopIconsVisible;
-                Save();
+                if (!Save()) return;
                 Native.DesktopIconsVisible = !value && orig.DesktopIcons != false;
             }
         }
@@ -85,8 +88,10 @@ namespace Tweakaroo
             if (!orig.Registry.ContainsKey(id))
             {
                 using var r = Registry.CurrentUser.OpenSubKey(t.Key);
-                orig.Registry[id] = r?.GetValue(t.Name) as int?;
-                Save();
+                object old = r?.GetValue(t.Name);
+                if (old != null && old is not int) return;     // not a value Windows writes here, and Restore could not put it back
+                orig.Registry[id] = old as int?;
+                if (!Save()) { orig.Registry.Remove(id); return; }
             }
             using (var k = Registry.CurrentUser.CreateSubKey(t.Key)) k.SetValue(t.Name, on ? t.On : t.Off, RegistryValueKind.DWord);
             Native.BroadcastSettingChange(t.Area ?? "");
@@ -95,7 +100,7 @@ namespace Tweakaroo
         public static bool WindowAnimations
         {
             get => Native.WindowAnimations;
-            set { orig.WindowAnimations ??= Native.WindowAnimations; Save(); Native.WindowAnimations = value; }
+            set { orig.WindowAnimations ??= Native.WindowAnimations; if (!Save()) return; Native.WindowAnimations = value; }
         }
 
         /// Restarts File Explorer (the desktop and stock taskbar), which some settings need to show.
@@ -110,23 +115,29 @@ namespace Tweakaroo
             catch { }
         }
 
-        /// Puts every setting Tweakaroo changed back to how it was before.
-        public static void RestoreAll()
+        /// Puts every setting Tweakaroo changed back to how it was before, and returns what could not be
+        /// put back. Those stay remembered, so Restore can be tried again.
+        public static List<string> RestoreAll()
         {
-            if (orig.TaskbarAutoHide is bool a) Native.TaskbarAutoHide = a;
-            if (orig.DesktopIcons is bool d) Native.DesktopIconsVisible = d;
-            if (orig.WindowAnimations is bool w) Native.WindowAnimations = w;
-            foreach (var (id, val) in orig.Registry)
+            var left = new List<string>();
+            bool Try(string what, Action a) { try { a(); return true; } catch { left.Add(what); return false; } }
+            if (orig.TaskbarAutoHide is bool a && Try("taskbar", () => Native.TaskbarAutoHide = a)) orig.TaskbarAutoHide = null;
+            if (orig.DesktopIcons is bool d && Try("desktop icons", () => Native.DesktopIconsVisible = d)) orig.DesktopIcons = null;
+            if (orig.WindowAnimations is bool w && Try("window animations", () => Native.WindowAnimations = w)) orig.WindowAnimations = null;
+            foreach (var (id, val) in orig.Registry.ToList())
             {
                 int cut = id.LastIndexOf('\\');
                 string key = id.Substring(0, cut), name = id.Substring(cut + 1);
-                using var k = Registry.CurrentUser.CreateSubKey(key);
-                if (val is int v) k.SetValue(name, v, RegistryValueKind.DWord); else k.DeleteValue(name, false);
+                if (Try(name, () =>
+                {
+                    using var k = Registry.CurrentUser.CreateSubKey(key);
+                    if (val is int v) k.SetValue(name, v, RegistryValueKind.DWord); else k.DeleteValue(name, false);
+                })) orig.Registry.Remove(id);
             }
             Native.BroadcastSettingChange("ImmersiveColorSet");
             Native.BroadcastSettingChange("TraySettings");
-            orig = new Originals();
             Save();
+            return left;
         }
 
         /// The stock taskbar and desktop icons come back when Tweakaroo quits, so nothing is left hidden.

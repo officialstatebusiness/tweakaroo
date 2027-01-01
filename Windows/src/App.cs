@@ -38,6 +38,25 @@ namespace Tweakaroo
                 test.Run();
                 return code;
             }
+            int smoke = Array.IndexOf(args, "--smoke-test");
+            if (smoke >= 0)
+            {
+                // Starts the app with throwaway settings, checks it, takes pictures and quits (see SmokeTest.cs).
+                if (smoke + 1 >= args.Length) return 2;
+                AttachConsole(-1);
+                SmokeTest.Prepare(args[smoke + 1]);
+                int failed = 1;
+                app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                app.DispatcherUnhandledException += (_, e) => { e.Handled = true; Log(e.Exception); };
+                app.Startup += async (_, _) =>
+                {
+                    try { Start(false); } catch (Exception e) { Log(e); }
+                    failed = await SmokeTest.Run();
+                    Quit();
+                };
+                app.Run();
+                return failed;
+            }
             single = new Mutex(true, "Tweakaroo.SingleInstance", out bool first);
             showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Tweakaroo.ShowPanel");
             if (!first) { showSignal.Set(); return 0; }   // already running: bring its window up instead
@@ -71,8 +90,8 @@ namespace Tweakaroo
                 later.Start();
             }
             Hotkey();
-            var wait = new Thread(() => { while (showSignal.WaitOne()) app.Dispatcher.BeginInvoke(new Action(ShowPanel)); }) { IsBackground = true };
-            wait.Start();
+            if (showSignal != null)
+                new Thread(() => { while (showSignal.WaitOne()) app.Dispatcher.BeginInvoke(new Action(ShowPanel)); }) { IsBackground = true }.Start();
 
             // Takeover choices are re-applied each time, and undone when Tweakaroo quits.
             if (TweakPanel.M.HideTaskbar) SystemTweaks.TaskbarHidden = true;

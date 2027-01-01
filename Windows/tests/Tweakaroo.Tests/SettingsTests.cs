@@ -17,6 +17,14 @@ namespace Tweakaroo.Tests
         public void Dispose() { Store.Dir = original; temp.Dispose(); }
 
         [Fact]
+        public void SavingSaysWhetherItWorked()
+        {
+            Assert.True(Store.Save("fx.json", new FX()));
+            Store.Dir = temp.Write("a-file-not-a-folder", "");
+            Assert.False(Store.Save("fx.json", new FX()));
+        }
+
+        [Fact]
         public void MissingFileGivesDefaults()
         {
             var fx = Store.Load<FX>("absent.json");
