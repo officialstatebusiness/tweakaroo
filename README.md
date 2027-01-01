@@ -4,13 +4,14 @@
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-lightgrey.svg)
 ![Windows 10/11: untested](https://img.shields.io/badge/Windows-10%2F11%20untested-lightgrey.svg)
+![Linux: first version](https://img.shields.io/badge/Linux-first%20version-lightgrey.svg)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-yellow.svg)
 
 **Make your desktop yours: one-click themes, live effects, widgets and a streaming studio, with a single
 switch that puts everything back.**
 
 Tweakaroo is a desktop customizer for the Mac (Swift, no outside libraries) with a Windows port
-(C#, WPF). Everything it draws lives in overlay windows, and the only things it changes are your own
+(C#, WPF) and a smaller, first Linux version (Python, GTK 3). Everything it draws lives in overlay windows, and the only things it changes are your own
 user settings, which it records first so it can restore them. It is an alpha and a personal project.
 
 ![The Themes page: 28 one-click looks](docs/screenshots/panel-themes.jpg)
@@ -29,20 +30,62 @@ with throwaway settings and sample data. Shots of a full desktop still need a re
 Ready-made builds go on the [Releases](https://github.com/officialstatebusiness/tweakaroo/releases)
 page each time a version is tagged; until the first one, [build from source](#build-from-source) (one
 command on a Mac). If you are signed in to GitHub, every [CI run](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml)
-also keeps both builds for 14 days under **Artifacts**.
+also keeps the builds for 14 days under **Artifacts**.
 
 - **Mac:** unzip `Tweakaroo-mac.zip` and open `Tweakaroo.app` (a CI artifact is a zip around that zip).
   It isn't notarized, so the first time macOS blocks it: open **System Settings › Privacy & Security**
   and click **Open Anyway**.
 - **Windows:** run `Tweakaroo-windows-x64.exe` (`Tweakaroo.exe` in a CI artifact). It is unsigned, so
-  Windows warns first: click **More info › Run anyway**. The Windows version has never been run on a
-  real PC, so expect problems.
+  Windows warns first: click **More info › Run anyway**. CI starts it on a virtual Windows machine, but
+  nobody has used it on a real PC yet, so expect problems.
+- **Linux:** unpack `Tweakaroo-linux.tar.gz` and run `./install.sh` inside it. It installs into your home
+  folder, never asks for root, changes no settings, and tells you which packages are missing, if any
+  (on Ubuntu and Debian: `python3-gi python3-gi-cairo gir1.2-gtk-3.0`). Then open Tweakaroo from your apps
+  menu. `~/.local/lib/tweakaroo/uninstall.sh` removes it. CI starts it on two virtual desktops, but it has
+  not been used on a real PC yet either.
 
 **The way out:** Control + Option + Command + 0 turns every effect off and on again (Ctrl + Alt + T on
-Windows), Esc closes any overlay, and **Restore my Mac** (**Restore everything** on Windows) puts back
-every system setting Tweakaroo has changed.
+Windows), Esc closes any overlay, and **Restore my Mac** (**Restore everything** on Windows and Linux)
+puts back every system setting Tweakaroo has changed. On Linux there is no built-in shortcut: the command
+`tweakaroo --restore` does it too, even after a crash or from a text console, and you can bind it to a key
+in your desktop's keyboard settings.
+
+## What works where
+
+"Yes" means it is built and passes the checks described under
+[Continuous integration](#continuous-integration). Only the Mac version has been used on a real computer.
+
+| | Mac | Windows | Linux |
+|---|---|---|---|
+| Control panel | Yes | Yes | Yes, 6 pages |
+| 28 themes with matching colours | Yes | Yes | Yes |
+| Matching wallpaper | Yes | No, animated desktop only | GNOME, Cinnamon, MATE, Xfce and KDE Plasma |
+| System accent colour and dark mode | Yes | Dark mode | GNOME (accent colour from GNOME 47) |
+| Desktop backgrounds | 15 | 15 | 15 |
+| Screen-edge light, tint, scanlines, vignette | Yes | Yes | Yes, with compositing on |
+| Pointer trails and click effects | Yes | Yes | X11 sessions only |
+| Widgets | 40 kinds | Yes | 20 kinds |
+| Skins | 9 | 8 | 8, on widgets |
+| Restore everything, also after a crash | Yes | Yes | Yes |
+| Border on the front window, app animations | Yes | Yes | No |
+| Own taskbar and takeover | Yes | Yes | No |
+| Panic shortcut, menu bar or tray icon | Yes | Yes | No |
+| Studio, characters, Kristal Command | Yes | Yes, with less in Studio | No |
+| Screen recorder | Yes | Switches on the system's | No |
+| Lumina video editor, Mac settings | Yes | No | No |
+
+On Linux, what is possible depends on the desktop. Tweakaroo finds out when it starts, and anything that
+can't work there is shown greyed out with the reason (`tweakaroo --check` prints the same list):
+
+| Linux session | Backgrounds, widgets, edge light | Trails and clicks |
+|---|---|---|
+| X11, any desktop | Yes (the edge light needs compositing) | Yes |
+| Wayland on Sway, Hyprland, KDE Plasma, COSMIC and similar | Yes, with the `gtk-layer-shell` package | No: Wayland doesn't tell apps where the pointer is |
+| Wayland on GNOME | Through XWayland; **not tried yet** | No, same reason |
 
 ## Features
+
+This is the full list, on the Mac. See the table above for Windows and Linux.
 
 **Looks**
 
@@ -119,6 +162,20 @@ Kristal engine checks run on any system. On a Mac, `Windows/build.sh` does the s
 the SDK into `Windows/tools` first if you don't have it; `Windows/build.sh kit` also lays out a folder
 to carry to a PC.
 
+### Linux
+
+There is nothing to compile. Run it from the source folder, or make the package:
+
+```bash
+Linux/bin/tweakaroo                                          # run without installing
+python3 Linux/package.py                                     # makes Linux/build/Tweakaroo-linux.tar.gz
+cd Linux && python3 -m unittest discover -s tests -t .       # unit tests, on any system, without GTK
+```
+
+It needs Python 3.9 or later, GTK 3 and PyGObject, which most desktops already have. The unit tests use
+throwaway folders and a pretend desktop. `Linux/tests/display_check.py` starts the real app on a virtual
+screen; its first lines say how.
+
 ### Continuous integration
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main` (Markdown-only
@@ -127,9 +184,10 @@ changes skip it):
 | Job | Runner | Steps |
 |---|---|---|
 | Mac (Swift) | macOS | `./build.sh`, `swift test`, the app's self-test and Kristal checks, pictures of every page and effect; uploads the zipped app and the pictures |
-| Windows (C#) | Windows | `dotnet publish`, the Kristal engine checks, `dotnet test`; uploads the exe |
+| Windows (C#) | Windows | `dotnet publish`, the Kristal engine checks, `dotnet test`; then starts the exe with `--smoke-test`, which opens every page, turns effects and widgets on, flips each Windows setting it knows, restores them and compares; uploads the exe and the pictures |
+| Linux (Python, GTK 3) | Ubuntu | unit tests; package, install and uninstall; starts the app on a virtual X11 screen and a virtual Wayland desktop (Sway) and checks the panel, effects, widgets, clicks passing through, and restore after a crash; uploads the package and the pictures |
 
-[`release.yml`](.github/workflows/release.yml) builds both apps and publishes a pre-release with
+[`release.yml`](.github/workflows/release.yml) tests and builds the three apps and publishes a pre-release with
 checksums when a `v*` tag is pushed.
 
 The unit tests cover what can be checked without a screen, and each bug they found has a regression
@@ -160,6 +218,13 @@ Windows/src/                    Windows app (C#, WPF, .NET 9)
 Windows/tests/                  Windows unit tests (xUnit; run on any system)
 Windows/kristal-tests/          console runner for the Kristal engine checks
 Windows/kit/                    read-me and build file for the folder carried to a PC
+Linux/tweakaroo/                Linux app (Python, GTK 3, Cairo)
+  detect.py                     which desktop this is, and why something can't work on it
+  core.py, journal.py           themes and settings; records each setting before changing it
+  backends.py                   the settings of GNOME, KDE Plasma, Xfce, Cinnamon and MATE
+  scenes.py, effects.py, widgets.py    the drawing
+  host.py, panel.py, app.py     the windows, the control panel, starting up
+Linux/tests/                    Linux unit tests, and the check on a virtual screen
 docs/screenshots/               screenshots, and the list of shots to take
 ASSETS.md                       every outside sound, picture, font and library, with its licence
 ```
@@ -173,7 +238,7 @@ their frame rate and resolution.
 **Settings are plain JSON, read field by field.** On the Mac each area (effects, widgets, studio, stream
 layouts) is a JSON value in the app's own preferences; the originals of changed system settings are a
 property list beside them. On Windows the areas are JSON files in `%APPDATA%\Tweakaroo`, written to a
-temporary file and then moved into place. A value that is missing, unreadable or from a newer version
+temporary file and then moved into place; on Linux they are in `~/.config/tweakaroo`, written the same way. A value that is missing, unreadable or from a newer version
 falls back to its default on its own, and one unreadable widget or saved layout is skipped, so older
 and newer settings files still open.
 
@@ -195,11 +260,15 @@ pictures: `--selftest`, `--snapshot DIR`, `--render-fx DIR`, `--kristal-test`, `
 ## Limits
 
 - **Alpha.** Expect rough edges.
-- **Windows has never been run on a real PC.** CI proves it builds and that its logic tests pass, not
-  that the app works.
+- **Windows and Linux have never been used on a real PC.** CI starts both on virtual machines and checks
+  the panel, effects and restore there. That says nothing about real graphics cards, several screens,
+  high-resolution scaling or other programs running beside them.
+- **Linux is a first version.** It has fewer features (see [the table](#what-works-where)). KDE Plasma,
+  Xfce, Cinnamon and MATE wallpaper settings are only tested against pretend ones, and GNOME on Wayland has
+  not been tried. Full-screen games don't pause the effects there; use the main switch first.
 - **Not notarized or signed for distribution.** The Mac build is signed ad hoc and the Windows exe is
   unsigned, so both systems warn before the first launch.
-- **Needs macOS 14 or later**, or 64-bit Windows 10 or 11.
+- **Needs macOS 14 or later**, 64-bit Windows 10 or 11, or a Linux desktop with GTK 3 and Python 3.9.
 - **Windows has less:** 8 skins instead of 9, no Lumina editor, no Mac-settings pages, no recorder of
   its own (it switches on the system's), and no camera backgrounds or distortions. It has a "Windows
   look" page instead.
