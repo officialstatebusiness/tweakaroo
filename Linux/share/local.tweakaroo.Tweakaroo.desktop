@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Tweakaroo
+GenericName=Desktop customizer
+Comment=Themes, live effects and widgets, with one switch that restores everything
+Exec=@COMMAND@
+Icon=local.tweakaroo.Tweakaroo
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=theme;wallpaper;widget;effects;
+StartupNotify=true
+Actions=restore;
+
+[Desktop Action restore]
+Name=Restore everything
+Exec=@COMMAND@ --restore

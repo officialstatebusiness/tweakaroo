@@ -1,0 +1,13 @@
+#!/bin/sh
+# Starts Tweakaroo with the system's Python, which is the one that has GTK.
+here=$(dirname "$(readlink -f "$0")")
+lib=$here/..
+[ -d "$lib/tweakaroo" ] || lib=$here
+TWEAKAROO_COMMAND=${TWEAKAROO_COMMAND:-$(readlink -f "$0")}
+PYTHONPATH=$lib
+PYTHONNOUSERSITE=1
+export TWEAKAROO_COMMAND PYTHONPATH PYTHONNOUSERSITE
+if [ -n "$TWEAKAROO_PYTHON" ]; then python=$TWEAKAROO_PYTHON
+elif [ -x /usr/bin/python3 ]; then python=/usr/bin/python3
+else python=python3; fi
+exec "$python" -m tweakaroo "$@"
