@@ -3,7 +3,7 @@
 [![CI](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-lightgrey.svg)
-![Windows 10/11: untested](https://img.shields.io/badge/Windows-10%2F11%20untested-lightgrey.svg)
+![Windows 10/11: first version](https://img.shields.io/badge/Windows-10%2F11%20first%20version-lightgrey.svg)
 ![Linux: first version](https://img.shields.io/badge/Linux-first%20version-lightgrey.svg)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-yellow.svg)
 
@@ -27,10 +27,10 @@ with throwaway settings and sample data. Shots of a full desktop still need a re
 
 ## Try it
 
-Ready-made builds go on the [Releases](https://github.com/officialstatebusiness/tweakaroo/releases)
-page each time a version is tagged; until the first one, [build from source](#build-from-source) (one
-command on a Mac). If you are signed in to GitHub, every [CI run](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml)
-also keeps the builds for 14 days under **Artifacts**.
+Downloads of this alpha: **[Windows](https://github.com/officialstatebusiness/tweakaroo/releases/download/windows-linux-2.0.0-alpha.1/Tweakaroo-windows-x64.exe)** and
+**[Linux](https://github.com/officialstatebusiness/tweakaroo/releases/download/windows-linux-2.0.0-alpha.1/Tweakaroo-linux.tar.gz)**. There is no Mac download yet:
+[build it from source](#build-from-source) (one command). If you are signed in to GitHub, every
+[CI run](https://github.com/officialstatebusiness/tweakaroo/actions/workflows/ci.yml) also keeps the builds for 14 days under **Artifacts**.
 
 - **Mac:** unzip `Tweakaroo-mac.zip` and open `Tweakaroo.app` (a CI artifact is a zip around that zip).
   It isn't notarized, so the first time macOS blocks it: open **System Settings › Privacy & Security**
