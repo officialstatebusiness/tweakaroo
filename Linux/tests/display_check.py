@@ -19,6 +19,12 @@ APP = os.path.join(LINUX, "bin", "tweakaroo")
 BG, MINE = "org.gnome.desktop.background", "file:///my/own/picture.jpg"
 WIDGETS = ["Clock", "Dial", "Month", "Quote", "Todo", "ThisPC", "Notes", "Focus"]
 
+ROOT = """import sys, gi
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk
+w = Gdk.get_default_root_window()
+Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), w.get_height()).savev(sys.argv[1], "png", [], [])
+"""
 UNDER = """
 import gi, sys
 gi.require_version("Gtk", "3.0")
@@ -131,6 +137,28 @@ class Check:
             self.ok(self.changed(empty, one, 50 + i * 190, 70, 120, 120) > 0.3 and self.colours(one, 50 + i * 190, 70, 120, 120) > 8,
                     "the %s widget is drawn" % WIDGETS[i])
 
+    def page_drawn(self, page):
+        """A settings page is really on the screen. If it is late, says what three ways of looking saw, so a fault in the
+        app can be told from one in the picture tool or in the test screen's compositor."""
+        name, area, start = "panel-" + page.lower(), (200, 60, 600, 400), time.time()
+        late = False
+        while True:
+            seen = self.colours(self.shot(name), *area)
+            if seen > 20 or time.time() - start > 10:
+                break
+            if not late:
+                late = True
+                own, root = self.pictures + "/own.png", self.pictures + "/root.png"
+                self.out("import", "-window", self.windows("Tweakaroo")[0], own)
+                self.out("/usr/bin/python3", "-c", ROOT, root)
+                os.replace(self.pictures + "/" + name + ".png", self.pictures + "/" + name + "-late.png")
+                for what, path in (("the window by itself", own), ("the whole screen, read by GTK", root)):
+                    if os.path.exists(path):
+                        print("      late: %s has %d colours, the picture tool saw %d" % (what, self.colours(path, *area), seen), flush=True)
+                        os.replace(path, self.pictures + "/" + name + "-late-" + os.path.basename(path))
+            time.sleep(0.5)
+        self.ok(seen > 20, "the %s page is drawn (%d colours, %.1f seconds)" % (page, seen, time.time() - start))
+
     # ---------- the checks ----------
 
     def x11(self):
@@ -160,7 +188,7 @@ class Check:
         for page in ("Home", "Desktop", "Effects", "Widgets", "System"):
             self.out(APP, "--page", page)
             time.sleep(1)
-            self.shot("panel-" + page.lower())
+            self.page_drawn(page)
         app.send_signal(signal.SIGKILL)
         app.wait()
         self.ok(self.setting() != MINE, "after the app is killed, its wallpaper is still set")
