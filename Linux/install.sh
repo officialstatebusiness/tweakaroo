@@ -32,7 +32,6 @@ main() {
   # The menu entry gets the full path, because ~/.local/bin is not searched on every system.
   command=$(printf '%s' "$lib/bin/tweakaroo" | sed 's/[\\"`$]/\\\\&/g; s/%/%%/g' | sed 's/[\\&|]/\\&/g')
   sed "s|@COMMAND@|\"$command\"|" "$here/share/$id.desktop" > "$share/applications/$id.desktop"
-  if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q "$share/applications" || true; fi
 
   echo "Tweakaroo is installed. Open it from your apps menu, or run: $bin/tweakaroo"
   echo "To remove it: $lib/uninstall.sh"

@@ -25,6 +25,7 @@ namespace Tweakaroo
         readonly TextBlock clock = new(), stats = new();
         readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
         bool registered;
+        IntPtr bar;             // kept, because a closed window can no longer be asked for its handle
         uint callbackMsg;
         BarStyle style;
         SkinStyle s;
@@ -70,7 +71,7 @@ namespace Tweakaroo
             activeBrush.Freeze();
             Content = Build();
             SourceInitialized += (_, _) => { Native.MakeToolWindow(this, true); Register(); };
-            Closed += (_, _) => { Unregister(); timer.Stop(); };
+            Closed += (_, _) => { timer.Stop(); Unregister(); };
             timer.Tick += (_, _) => Refresh();
             timer.Start();
             Refresh();
@@ -210,7 +211,7 @@ namespace Tweakaroo
 
         void Register()
         {
-            var h = Native.Handle(this);
+            var h = bar = Native.Handle(this);
             callbackMsg = RegisterWindowMessage("TweakarooBar");
             var d = new Native.APPBARDATA { cbSize = Marshal.SizeOf<Native.APPBARDATA>(), hWnd = h, uCallbackMessage = callbackMsg };
             Native.SHAppBarMessage(0 /*ABM_NEW*/, ref d);
@@ -237,7 +238,7 @@ namespace Tweakaroo
         {
             if (!registered) return;
             registered = false;
-            var d = new Native.APPBARDATA { cbSize = Marshal.SizeOf<Native.APPBARDATA>(), hWnd = Native.Handle(this) };
+            var d = new Native.APPBARDATA { cbSize = Marshal.SizeOf<Native.APPBARDATA>(), hWnd = bar };
             Native.SHAppBarMessage(1 /*ABM_REMOVE*/, ref d);
         }
 

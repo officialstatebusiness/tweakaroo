@@ -32,7 +32,6 @@ main() {
   if [ "$(readlink "$HOME/.local/bin/tweakaroo" 2>/dev/null || true)" = "$lib/bin/tweakaroo" ]; then rm -f "$HOME/.local/bin/tweakaroo"; fi
   rm -rf "$lib"
   rm -f "$share/applications/$id.desktop" "$share/icons/hicolor/scalable/apps/$id.svg" "$config/autostart/$id.desktop"
-  if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q "$share/applications" || true; fi
   if [ -e "$config/tweakaroo/restore.json" ]; then
     echo "Tweakaroo is removed. The record of your old settings is kept in $config/tweakaroo, and its pictures in $share/tweakaroo."
   elif [ "$purge" = yes ]; then

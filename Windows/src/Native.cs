@@ -262,6 +262,18 @@ namespace Tweakaroo
             }
         }
 
+        [DllImport("shell32.dll")] static extern void SHGetSetSettings(byte[] state, uint mask, [MarshalAs(UnmanagedType.Bool)] bool set);
+
+        /// File Explorer keeps its own copy of this setting and writes it back whenever it saves, for example when
+        /// the desktop icons are hidden. So it is told through Windows, not only through the registry.
+        public static void ShowFileExtensions(bool show)
+        {
+            var state = new byte[64];                       // SHELLSTATE (32 bytes), with room to spare
+            SHGetSetSettings(state, 0x2 /*SSF_SHOWEXTENSIONS*/, false);
+            if (show) state[0] |= 0x2; else state[0] &= 0xFD;   // fShowExtensions is the second bit
+            SHGetSetSettings(state, 0x2, true);
+        }
+
         public static void BroadcastSettingChange(string area)
         {
             SendMessageTimeout(new IntPtr(0xFFFF), 0x001A, IntPtr.Zero, area, 2, 1000, out _);

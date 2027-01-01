@@ -93,6 +93,7 @@ namespace Tweakaroo
                 orig.Registry[id] = old as int?;
                 if (!Save()) { orig.Registry.Remove(id); return; }
             }
+            if (t.Name == "HideFileExt") Native.ShowFileExtensions(on);      // first, so Windows sees it change
             using (var k = Registry.CurrentUser.CreateSubKey(t.Key)) k.SetValue(t.Name, on ? t.On : t.Off, RegistryValueKind.DWord);
             Native.BroadcastSettingChange(t.Area ?? "");
         }
@@ -130,6 +131,7 @@ namespace Tweakaroo
                 string key = id.Substring(0, cut), name = id.Substring(cut + 1);
                 if (Try(name, () =>
                 {
+                    if (name == "HideFileExt") Native.ShowFileExtensions(val == 0);     // first: it writes the value too
                     using var k = Registry.CurrentUser.CreateSubKey(key);
                     if (val is int v) k.SetValue(name, v, RegistryValueKind.DWord); else k.DeleteValue(name, false);
                 })) orig.Registry.Remove(id);
