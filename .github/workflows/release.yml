@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag such as v2.0.0-alpha.1 to test and build both apps and publish them as a pre-release.
-# Nothing is published unless both test runs pass.
+# Push a tag such as v2.0.0-alpha.1 to test and build the three apps and publish them as a pre-release.
+# Nothing is published unless all three test runs pass.
 on:
   push:
     tags: ["v*"]
@@ -56,9 +56,25 @@ jobs:
           path: Tweakaroo-windows-x64.exe
           if-no-files-found: error
 
+  linux:
+    name: Linux app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: cd Linux && /usr/bin/python3 -m unittest discover -s tests -t .
+      - name: Package
+        run: /usr/bin/python3 Linux/package.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: Linux/build/Tweakaroo-linux.tar.gz
+          if-no-files-found: error
+
   publish:
     name: Publish the pre-release
-    needs: [mac, windows]
+    needs: [mac, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
