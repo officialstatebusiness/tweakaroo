@@ -128,6 +128,22 @@ class Windows(unittest.TestCase):
         h.sync()
         self.assertEqual((h.backdrops, h.cards), ([], {}))
 
+    def test_clicks_go_through_once_the_window_is_on_the_screen(self):
+        """Openbox 3.6.1 misses an empty input area that was set before the window was shown."""
+        self.core.fx.update(self.store.clean_fx({"Wall": {"Style": "Aurora"}, "Edge": {"Style": "Chase"}}))
+        self.host.sync()
+        for w in self.host.backdrops + self.host.overlays:
+            for moment in ("realize", "map-event"):
+                w.input_shape_combine_region = mock.MagicMock()
+                with mock.patch.object(cairo, "Region", create=True) as empty:
+                    w.handlers[moment](w)
+                w.input_shape_combine_region.assert_called_once_with(empty.return_value)
+                empty.assert_called_once_with()
+        for w in self.host.cards.values():
+            w.input_shape_combine_region = mock.MagicMock()
+            w.handlers["map-event"](w)
+            w.input_shape_combine_region.assert_not_called()
+
     def test_nothing_before_the_age_question(self):
         self.core.prefs["AgeOK"] = False
         self.core.fx["Wall"]["Style"] = "Aurora"

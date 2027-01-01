@@ -49,7 +49,12 @@ class Surface(Gtk.Window):
             self.connect("map-event", lambda *_: self.move(*self.pos))
         if kind != "widget":
             # An empty input area: every click goes straight to whatever is underneath.
-            self.connect("realize", lambda *_: self.input_shape_combine_region(cairo.Region()))
+            # Said twice, because Openbox 3.6.1 only notices it on a window that is already on the screen.
+            for moment in ("realize", "map-event"):
+                self.connect(moment, self.let_clicks_through)
+
+    def let_clicks_through(self, *_):
+        self.input_shape_combine_region(cairo.Region())
 
     def _layer(self, monitor):
         L = self.host.layer
